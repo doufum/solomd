@@ -21,6 +21,22 @@
  * removed whether the render succeeded or not.
  */
 import type mermaidNS from 'mermaid';
+import {
+  buildNativeMermaidConfig,
+  getMermaidRenderStyle,
+  renderWithBeautifulMermaid,
+  setMermaidRenderStyle,
+  supportsBeautifulMermaid,
+  type MermaidRenderStyle,
+  type MermaidThemeName,
+} from './mermaid-beautiful';
+
+export {
+  getMermaidRenderStyle,
+  setMermaidRenderStyle,
+  supportsBeautifulMermaid,
+  type MermaidRenderStyle,
+};
 
 type Mermaid = typeof mermaidNS;
 type MermaidConfig = Parameters<Mermaid['initialize']>[0];
@@ -250,11 +266,11 @@ export interface CachedMermaidSvg {
   error: string | null;
 }
 
-type MermaidThemeName = 'dark' | 'default';
 const MERMAID_CACHE_LIMIT = 200;
 const mermaidSvgCache = new Map<string, CachedMermaidSvg>();
 const mermaidSvgInflight = new Map<string, Promise<CachedMermaidSvg>>();
-const mermaidCacheKey = (theme: string, code: string) => `${theme}\u0000${code}`;
+const mermaidCacheKey = (style: MermaidRenderStyle, theme: string, code: string) =>
+  `${style}\u0000${theme}\u0000${code}`;
 
 function storeMermaidSvg(key: string, value: CachedMermaidSvg): void {
   // Re-insert so the Map's iteration order doubles as an eviction order.
@@ -267,27 +283,39 @@ function storeMermaidSvg(key: string, value: CachedMermaidSvg): void {
   }
 }
 
+/** 清空内存中的 Mermaid SVG 缓存（供测试或强制刷新使用） */
+export function clearMermaidSvgCache(): void {
+  mermaidSvgCache.clear();
+}
+
 /** Synchronous read for widgets that must decide placeholder vs finished SVG. */
-export function peekMermaidSvg(theme: MermaidThemeName, code: string): CachedMermaidSvg | undefined {
-  return mermaidSvgCache.get(mermaidCacheKey(theme, code));
+export function peekMermaidSvg(
+  theme: MermaidThemeName,
+  code: string,
+  style: MermaidRenderStyle = getMermaidRenderStyle(),
+): CachedMermaidSvg | undefined {
+  return mermaidSvgCache.get(mermaidCacheKey(style, theme, code));
 }
 
 /**
  * Render `code` once, serialised through the queue, and resolve with the
  * cached entry (an `error` entry instead of an SVG on failure). Concurrent
- * callers for the same theme+source share one job, so a split view plus a
- * live-edit pane never draws the same diagram twice.
+ * callers for the same style+theme+source share one job, so a split view plus
+ * a live-edit pane never draws the same diagram twice.
  *
- * `initMermaid` is called *inside* the job on purpose: `initialize` is
- * last-call-wins on mermaid's singleton, so configuring a theme while an
- * earlier queued job is still waiting would render it in the wrong palette.
+ * 双引擎路由：
+ * - 当风格为 'soft' / 'sharp' 且图表类型受 Beautiful Mermaid 支持时，优先走
+ *   Beautiful Mermaid 同步 ELK 渲染；
+ * - 若图表不受支持（如 gantt / mindmap / pie 等）或 Beautiful Mermaid 解析失败，
+ *   自动平滑降级到原生 Mermaid v11（并附带同色系柔和主题变量）。
  */
 export function renderMermaidCached(
   theme: MermaidThemeName,
   code: string,
-  opts: { front?: boolean } = {},
+  opts: { front?: boolean; style?: MermaidRenderStyle } = {},
 ): Promise<CachedMermaidSvg> {
-  const key = mermaidCacheKey(theme, code);
+  const style = opts.style ?? getMermaidRenderStyle();
+  const key = mermaidCacheKey(style, theme, code);
   const hit = mermaidSvgCache.get(key);
   if (hit && (hit.svg || hit.error)) return Promise.resolve(hit);
   const pending = mermaidSvgInflight.get(key);
@@ -295,12 +323,22 @@ export function renderMermaidCached(
   // Reserve the slot so a second caller doesn't start a duplicate render.
   storeMermaidSvg(key, { svg: null, error: null });
   const job = queueMermaidJob(async () => {
+    // 1. 优先尝试 Beautiful Mermaid 引擎
+    if (style !== 'native' && supportsBeautifulMermaid(code)) {
+      try {
+        const svg = await renderWithBeautifulMermaid(theme, code, style);
+        storeMermaidSvg(key, { svg, bindFunctions: null, error: null });
+        return;
+      } catch (err) {
+        // 遇到特殊或扩展语法导致 Beautiful Mermaid 解析失败时，记录调试日志并降级至原生 Mermaid v11
+        console.debug('[mermaid] Beautiful Mermaid fallback to native:', err);
+      }
+    }
+
+    // 2. 原生 Mermaid v11 渲染 / 自动降级兜底
     try {
-      const mermaid = await initMermaid({
-        startOnLoad: false,
-        securityLevel: 'strict',
-        theme,
-      });
+      const config = buildNativeMermaidConfig(theme, style) as MermaidConfig;
+      const mermaid = await initMermaid(config);
       const { svg, bindFunctions } = await mermaid.render(`mmd-${++renderSeq}`, code);
       storeMermaidSvg(key, { svg, bindFunctions, error: null });
     } catch (e) {

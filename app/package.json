@@ -45,6 +45,7 @@
     "@tauri-apps/plugin-fs": "^2.6.0",
     "@tauri-apps/plugin-opener": "^2.7.0",
     "@vscode/markdown-it-katex": "^1.1.2",
+    "beautiful-mermaid": "github:doufum/beautiful-mermaid#606c3f1bf9ff662dd9007c9a45e63808d2524f8b",
     "codemirror": "^6.0.2",
     "docx": "^9.6.1",
     "dompurify": "3.3.3",

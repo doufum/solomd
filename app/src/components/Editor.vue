@@ -1087,7 +1087,7 @@ const plainParsedBlocks = computed<PlainBlock[]>(() => {
   const overrides = plainSourceFoldOverrides.value;
   const collapseDefault = settings.collapseBlockSource;
   const plantumlKey = settings.plantumlEnabled ? settings.plantumlServer || '' : '';
-  const renderEnvSig = `${renderDepsVersion.value}:${settings.markdownHardBreaks ? 1 : 0}:${settings.markdownAutoNumberHeadings ? 1 : 0}:${settings.alwaysShowMarkers ? 1 : 0}:${props.tab.filePath || ''}`;
+  const renderEnvSig = `${renderDepsVersion.value}:${settings.mermaidStyle}:${settings.markdownHardBreaks ? 1 : 0}:${settings.markdownAutoNumberHeadings ? 1 : 0}:${settings.alwaysShowMarkers ? 1 : 0}:${props.tab.filePath || ''}`;
   const tocSig = fullSrc.includes('[TOC]') || fullSrc.includes('[toc]') ? plainTocFingerprint(fullSrc) : '';
   const nextMap = new Map<string, PlainBlock>();
   let runningLine = 1;
@@ -1466,6 +1466,7 @@ async function processPlainLiveRenderedBlocks(onlyBlockIndex?: number) {
     if (result.svg) {
       const wrap = document.createElement('div');
       wrap.className = 'plain-mermaid-block';
+      wrap.dataset.mermaidSource = code;
       wrap.innerHTML = result.svg;
       const isZh = (settings.language || '').toLowerCase().startsWith('zh');
       const openZoom = () => {
@@ -7989,6 +7990,14 @@ watch(
 );
 
 watch(
+  () => settings.mermaidStyle,
+  () => {
+    // 切换 Mermaid 渲染风格时，通知 Live Edit 代码块重新布局并按新风格渲染
+    window.dispatchEvent(new CustomEvent('solomd:cm-relayout'));
+  }
+);
+
+watch(
   () => settings.vimMode,
   (v) => {
     view?.dispatch({ effects: vimCompartment.reconfigure(v ? vimExtension() : []) });
@@ -8215,7 +8224,7 @@ watch(plainLiveEnabled, () => {
 watch(
   // renderDepsVersion: the blocks re-render when KaTeX / highlight.js land,
   // which puts mermaid / PlantUML fences back to source — process them again.
-  () => [plainLiveEnabled.value, settings.theme, settings.language, renderDepsVersion.value],
+  () => [plainLiveEnabled.value, settings.theme, settings.mermaidStyle, settings.language, renderDepsVersion.value],
   () => {
     void processPlainLiveRenderedBlocks();
   },

@@ -2,6 +2,11 @@ import { isTreeSortMode, type TreeSortMode } from '../lib/tree-sort';
 import { cleanFontFamilyFromFilename } from '../lib/custom-font';
 import { defineStore } from 'pinia';
 import type { Theme, ViewMode } from '../types';
+import {
+  isMermaidRenderStyle,
+  setMermaidRenderStyle,
+  type MermaidRenderStyle,
+} from '../lib/mermaid-beautiful';
 import type { WindowsEditorEngine } from '../lib/platform';
 import { isMobile } from '../lib/platform';
 import {
@@ -231,6 +236,8 @@ export interface SavedAiModelProfile {
 
 interface Settings {
   theme: Theme;
+  /** Mermaid 图表渲染风格：'soft'（柔和现代卡片风）、'sharp'（极简线性风）、'native'（原生 Mermaid.js） */
+  mermaidStyle: MermaidRenderStyle;
   /** #604 — Keep the desktop window pinned above other windows. */
   alwaysOnTop: boolean;
   /** D6 — follow the OS light/dark appearance. While on, `theme` holds the
@@ -1032,6 +1039,7 @@ function defaults(): Settings {
     window.matchMedia('(prefers-color-scheme: dark)').matches;
   return {
     theme: prefersDark ? 'dark' : 'light',
+    mermaidStyle: 'soft',
     // New installs follow the OS; load() keeps it off for a stored blob that
     // predates the option, so an existing explicit choice is never undone.
     followSystemTheme: true,
@@ -1639,6 +1647,8 @@ function load(): Settings {
       if ((parsed.theme as string) === 'system') merged.followSystemTheme = true;
       if (!isTheme(merged.theme)) merged.theme = systemTheme();
       if (merged.followSystemTheme) merged.theme = systemTheme();
+      merged.mermaidStyle = isMermaidRenderStyle(parsed.mermaidStyle) ? parsed.mermaidStyle : 'soft';
+      setMermaidRenderStyle(merged.mermaidStyle);
       merged.lineHeight =
         typeof parsed.lineHeight === 'number' && Number.isFinite(parsed.lineHeight)
           ? Math.max(1.2, Math.min(2.6, Math.round(parsed.lineHeight * 100) / 100))
@@ -1896,6 +1906,12 @@ export const useSettingsStore = defineStore('settings', {
     },
     setRenderStyle(style: 'default' | 'github') {
       this.renderStyle = style === 'github' ? 'github' : 'default';
+      this.persist();
+    },
+    setMermaidStyle(style: MermaidRenderStyle) {
+      const next: MermaidRenderStyle = isMermaidRenderStyle(style) ? style : 'soft';
+      this.mermaidStyle = next;
+      setMermaidRenderStyle(next);
       this.persist();
     },
     toggleSolidCursor() {

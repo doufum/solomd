@@ -174,6 +174,7 @@ export const de: I18n = {
     segPreview: "Vorschau",
     segMindmap: "Mindmap",
     viewModes: "Ansichtsmodus",
+    switchTabs: "Tabs wechseln",
     more: "Mehr",
     insert: "Einfügen",
     recent: "Zuletzt",
@@ -453,6 +454,7 @@ export const de: I18n = {
     catSync: 'Synchronisierung',
     syncUnsupportedAndroid: 'Git-basierte Synchronisierung (Versionsverlauf, GitHub-Sync, Proxy) ist im Android-Build noch nicht verfügbar — die zugrunde liegende libgit2-Engine ist nicht in die Android-Binärdatei kompiliert. Nutze vorerst die Desktop- oder iOS-App, um diesen Tresor zu synchronisieren.',
     catIntegrations: 'Integrationen',
+    catPlugins: 'Plugins & Veröffentlichen',
     catExport: 'Export',
     catAdvanced: 'Erweitert',
     catKeys: 'Tastenkürzel',
@@ -493,6 +495,7 @@ export const de: I18n = {
     fontSize: 'Schriftgröße im Editor',
     lineHeight: 'Zeilenhöhe',
     paragraphSpacing: 'Absatzabstand',
+    letterSpacing: 'Zeichenabstand',
     uiFontSize: 'Schriftgröße der Oberfläche',
     globalZoom: 'Globaler Zoom',
     globalZoomHint: 'Skaliert die gesamte App — Editor, Vorschau und Oberfläche. Nützlich auf HiDPI-Bildschirmen. Tastatur: ⌘+ / ⌘− / ⌘0.',
@@ -2267,6 +2270,7 @@ export const de: I18n = {
       underline: "Unterstrichen",
       strike: "Durchgestrichen",
       highlight: "Hervorheben",
+      textColor: 'Textfarbe',
       superscript: "Hochgestellt",
       subscript: "Tiefgestellt",
       code: "Inline-Code",
@@ -2515,6 +2519,9 @@ export const de: I18n = {
   },
   // 5.0 — selection bubble + touch keyboard bar
   formatBar: {
+    textColor: 'Textfarbe',
+    textColorClear: 'Textfarbe entfernen',
+    textColorCustom: "Benutzerdefinierte Textfarbe",
     label: "Formatierung",
     heading: "Überschrift",
     headingTip: "Überschrift — Ebene wählen",
@@ -2664,6 +2671,9 @@ export const de: I18n = {
     run: 'Run',
     running: 'Running…',
     clear: 'Clear',
+  },
+  publish: {
+    menuLabel: "Auf Social / Blog veröffentlichen…",
   },
   unusedAssets: {
     title: 'Clean Up Unused Images & Attachments',

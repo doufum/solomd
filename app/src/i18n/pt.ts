@@ -176,6 +176,7 @@ export const pt: I18n = {
     segPreview: "Prévia",
     segMindmap: "Mapa mental",
     viewModes: "Modo de visualização",
+    switchTabs: "Alternar abas",
     more: "Mais",
     insert: "Inserir",
     recent: "Recentes",
@@ -455,6 +456,7 @@ export const pt: I18n = {
     catSync: 'Sincronização',
     syncUnsupportedAndroid: 'A sincronização baseada em Git (histórico de versões, sincronização com o GitHub, proxy) ainda não está disponível na versão Android — o motor libgit2 do qual depende não está compilado no binário Android. Por enquanto, use os apps de desktop ou iOS para sincronizar este cofre.',
     catIntegrations: 'Integrações',
+    catPlugins: 'Plugins e publicação',
     catExport: 'Exportar',
     catAdvanced: 'Avançado',
     catKeys: 'Atalhos',
@@ -495,6 +497,7 @@ export const pt: I18n = {
     fontSize: 'Tamanho da fonte do editor',
     lineHeight: 'Altura da linha',
     paragraphSpacing: 'Espaçamento entre parágrafos',
+    letterSpacing: 'Espaçamento entre letras',
     uiFontSize: 'Tamanho da fonte da interface',
     globalZoom: 'Zoom global',
     globalZoomHint: 'Dimensiona o aplicativo inteiro — editor, pré-visualização e interface. Útil em telas de alta resolução. Teclado: ⌘+ / ⌘− / ⌘0.',
@@ -2269,6 +2272,7 @@ export const pt: I18n = {
       underline: "Sublinhado",
       strike: "Tachado",
       highlight: "Realçar",
+      textColor: 'Cor do texto',
       superscript: "Sobrescrito",
       subscript: "Subscrito",
       code: "Código em linha",
@@ -2517,6 +2521,9 @@ export const pt: I18n = {
   },
   // 5.0 — selection bubble + touch keyboard bar
   formatBar: {
+    textColor: 'Cor do texto',
+    textColorClear: 'Limpar cor do texto',
+    textColorCustom: "Cor de texto personalizada",
     label: "Formatação",
     heading: "Título",
     headingTip: "Título — escolher nível",
@@ -2666,6 +2673,9 @@ export const pt: I18n = {
     run: 'Run',
     running: 'Running…',
     clear: 'Clear',
+  },
+  publish: {
+    menuLabel: "Publicar em redes / blog…",
   },
   unusedAssets: {
     title: 'Clean Up Unused Images & Attachments',

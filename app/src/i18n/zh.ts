@@ -175,6 +175,7 @@ export const zh: I18n = {
     segPreview: "预览",
     segMindmap: "脑图",
     viewModes: "视图模式",
+    switchTabs: "切换标签页",
     more: "更多",
     insert: "插入",
     recent: "最近",
@@ -455,6 +456,7 @@ export const zh: I18n = {
     catSync: '同步',
     syncUnsupportedAndroid: '基于 Git 的同步（版本历史、GitHub 同步、代理）在 Android 版中暂不可用 —— 它依赖的 libgit2 引擎还没有编译进 Android 包。请暂时使用桌面版或 iOS 版来同步这个仓库。',
     catIntegrations: '集成',
+    catPlugins: '插件与发布',
     catExport: '导出',
     catAdvanced: '高级',
     catKeys: '快捷键',
@@ -495,6 +497,7 @@ export const zh: I18n = {
     fontSize: '编辑器字号',
     lineHeight: '行高',
     paragraphSpacing: '段间隔',
+    letterSpacing: '字间距',
     uiFontSize: '界面字号',
     globalZoom: '全局缩放',
     globalZoomHint: '缩放整个应用 — 编辑器、预览、界面。适合高分辨率屏幕。快捷键：⌘+ / ⌘− / ⌘0。',
@@ -2271,6 +2274,7 @@ export const zh: I18n = {
       underline: "下划线",
       strike: "删除线",
       highlight: "高亮",
+      textColor: '文字颜色',
       superscript: "上标",
       subscript: "下标",
       code: "行内代码",
@@ -2519,6 +2523,9 @@ export const zh: I18n = {
   },
   // 5.0 — selection bubble + touch keyboard bar
   formatBar: {
+    textColor: '文字颜色',
+    textColorClear: '清除文字颜色',
+    textColorCustom: "自定义文字颜色",
     label: "格式",
     heading: "标题",
     headingTip: "标题 — 选择级别",
@@ -2668,6 +2675,9 @@ export const zh: I18n = {
     run: '运行',
     running: '运行中…',
     clear: '清空',
+  },
+  publish: {
+    menuLabel: "发布到社交平台 / 博客…",
   },
   unusedAssets: {
     title: '清理未引用的图片与附件',

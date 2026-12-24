@@ -174,6 +174,7 @@ export const sv: I18n = {
     segPreview: "Förhandsvisning",
     segMindmap: "Tankekarta",
     viewModes: "Visningsläge",
+    switchTabs: "Byt flik",
     more: "Mer",
     insert: "Infoga",
     recent: "Senaste",
@@ -453,6 +454,7 @@ export const sv: I18n = {
     catSync: 'Synkronisering',
     syncUnsupportedAndroid: 'Git-baserad synkronisering (versionshistorik, GitHub-synk, proxy) finns ännu inte i Android-bygget — libgit2-motorn som den bygger på är inte kompilerad in i Android-binären. Använd tills vidare skrivbords- eller iOS-appen för att synka det här valvet.',
     catIntegrations: 'Integrationer',
+    catPlugins: 'Tillägg och publicering',
     catExport: 'Export',
     catAdvanced: 'Avancerat',
     catKeys: 'Kortkommandon',
@@ -493,6 +495,7 @@ export const sv: I18n = {
     fontSize: 'Teckenstorlek i editor',
     lineHeight: 'Radhöjd',
     paragraphSpacing: 'Styckeavstånd',
+    letterSpacing: 'Teckenavstånd',
     uiFontSize: 'Teckenstorlek i gränssnitt',
     globalZoom: 'Global zoom',
     globalZoomHint: 'Skalar hela appen — editor, förhandsvisning och gränssnitt. Användbart på HiDPI-skärmar. Tangenter: ⌘+ / ⌘− / ⌘0.',
@@ -2284,6 +2287,7 @@ export const sv: I18n = {
       underline: "Understruken",
       strike: "Genomstruken",
       highlight: "Markera",
+      textColor: 'Textfärg',
       superscript: "Upphöjd",
       subscript: "Nedsänkt",
       code: "Infogad kod",
@@ -2532,6 +2536,9 @@ export const sv: I18n = {
   },
   // 5.0 — selection bubble + touch keyboard bar
   formatBar: {
+    textColor: 'Textfärg',
+    textColorClear: 'Rensa textfärg',
+    textColorCustom: "Anpassad textfärg",
     label: "Formatering",
     heading: "Rubrik",
     headingTip: "Rubrik — välj nivå",
@@ -2681,6 +2688,9 @@ export const sv: I18n = {
     run: 'Run',
     running: 'Running…',
     clear: 'Clear',
+  },
+  publish: {
+    menuLabel: "Publicera till blogg / socialt…",
   },
   unusedAssets: {
     title: 'Clean Up Unused Images & Attachments',

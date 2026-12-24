@@ -174,6 +174,7 @@ export const pl: I18n = {
     segPreview: "Podgląd",
     segMindmap: "Mapa myśli",
     viewModes: "Tryb widoku",
+    switchTabs: "Przełącz karty",
     more: "Więcej",
     insert: "Wstaw",
     recent: "Ostatnie",
@@ -453,6 +454,7 @@ export const pl: I18n = {
     catSync: 'Synchronizacja',
     syncUnsupportedAndroid: 'Synchronizacja oparta na Git (historia wersji, synchronizacja z GitHubem, proxy) nie jest jeszcze dostępna w wersji na Androida — silnik libgit2, na którym się opiera, nie jest skompilowany w binarce Androida. Na razie synchronizuj ten schowek w aplikacji desktopowej lub iOS.',
     catIntegrations: 'Integracje',
+    catPlugins: 'Wtyczki i publikacja',
     catExport: 'Eksport',
     catAdvanced: 'Zaawansowane',
     catKeys: 'Skróty',
@@ -493,6 +495,7 @@ export const pl: I18n = {
     fontSize: 'Rozmiar czcionki edytora',
     lineHeight: 'Wysokość linii',
     paragraphSpacing: 'Odstępy między akapitami',
+    letterSpacing: 'Odstępy między literami',
     uiFontSize: 'Rozmiar czcionki interfejsu',
     globalZoom: 'Globalne powiększenie',
     globalZoomHint: 'Skaluje całą aplikację — edytor, podgląd i interfejs. Przydatne na ekranach HiDPI. Klawiatura: ⌘+ / ⌘− / ⌘0.',
@@ -2284,6 +2287,7 @@ export const pl: I18n = {
       underline: "Podkreślenie",
       strike: "Przekreślenie",
       highlight: "Podświetlenie",
+      textColor: 'Kolor tekstu',
       superscript: "Indeks górny",
       subscript: "Indeks dolny",
       code: "Kod w wierszu",
@@ -2532,6 +2536,9 @@ export const pl: I18n = {
   },
   // 5.0 — selection bubble + touch keyboard bar
   formatBar: {
+    textColor: 'Kolor tekstu',
+    textColorClear: 'Usuń kolor tekstu',
+    textColorCustom: "Własny kolor tekstu",
     label: "Formatowanie",
     heading: "Nagłówek",
     headingTip: "Nagłówek — wybierz poziom",
@@ -2681,6 +2688,9 @@ export const pl: I18n = {
     run: 'Run',
     running: 'Running…',
     clear: 'Clear',
+  },
+  publish: {
+    menuLabel: "Opublikuj na blogu / social…",
   },
   unusedAssets: {
     title: 'Clean Up Unused Images & Attachments',

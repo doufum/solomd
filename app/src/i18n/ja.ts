@@ -174,6 +174,7 @@ export const ja: I18n = {
     segPreview: "プレビュー",
     segMindmap: "マインドマップ",
     viewModes: "表示モード",
+    switchTabs: "タブを切り替え",
     more: "その他",
     insert: "挿入",
     recent: "最近",
@@ -453,6 +454,7 @@ export const ja: I18n = {
     catSync: '同期',
     syncUnsupportedAndroid: 'Git ベースの同期（バージョン履歴、GitHub 同期、プロキシ）は Android 版ではまだ利用できません。依存している libgit2 エンジンが Android バイナリに組み込まれていないためです。当面はデスクトップ版または iOS 版で同期してください。',
     catIntegrations: '統合',
+    catPlugins: 'プラグインと公開',
     catExport: 'エクスポート',
     catAdvanced: '詳細',
     catKeys: 'ショートカット',
@@ -493,6 +495,7 @@ export const ja: I18n = {
     fontSize: 'エディタフォントサイズ',
     lineHeight: '行の高さ',
     paragraphSpacing: '段落間隔',
+    letterSpacing: '文字間隔',
     uiFontSize: 'UI フォントサイズ',
     globalZoom: 'グローバルズーム',
     globalZoomHint: 'アプリ全体（エディタ・プレビュー・UI）をスケーリング。高解像度ディスプレイ向け。ショートカット: ⌘+ / ⌘− / ⌘0。',
@@ -2267,6 +2270,7 @@ export const ja: I18n = {
       underline: "下線",
       strike: "取り消し線",
       highlight: "ハイライト",
+      textColor: '文字色',
       superscript: "上付き文字",
       subscript: "下付き文字",
       code: "インラインコード",
@@ -2515,6 +2519,9 @@ export const ja: I18n = {
   },
   // 5.0 — selection bubble + touch keyboard bar
   formatBar: {
+    textColor: '文字色',
+    textColorClear: '文字色をクリア',
+    textColorCustom: "カスタム文字色",
     label: "書式",
     heading: "見出し",
     headingTip: "見出し — レベルを選択",
@@ -2664,6 +2671,9 @@ export const ja: I18n = {
     run: 'Run',
     running: 'Running…',
     clear: 'Clear',
+  },
+  publish: {
+    menuLabel: "SNS / ブログへ公開…",
   },
   unusedAssets: {
     title: 'Clean Up Unused Images & Attachments',

@@ -174,6 +174,7 @@ export const uk: I18n = {
     segPreview: "Перегляд",
     segMindmap: "Ментальна карта",
     viewModes: "Режим перегляду",
+    switchTabs: "Перемкнути вкладки",
     more: "Більше",
     insert: "Вставити",
     recent: "Нещодавні",
@@ -453,6 +454,7 @@ export const uk: I18n = {
     catSync: 'Синхронізація',
     syncUnsupportedAndroid: 'Синхронізація на основі Git (історія версій, синхронізація з GitHub, проксі) поки недоступна у збірці для Android — рушій libgit2, від якого вона залежить, не скомпільовано в Android-бінарник. Наразі синхронізуйте це сховище через десктопний або iOS застосунок.',
     catIntegrations: 'Інтеграції',
+    catPlugins: 'Плагіни та публікація',
     catExport: 'Експорт',
     catAdvanced: 'Розширені',
     catKeys: 'Клавіші',
@@ -493,6 +495,7 @@ export const uk: I18n = {
     fontSize: 'Розмір шрифту редактора',
     lineHeight: 'Міжрядковий інтервал',
     paragraphSpacing: 'Відступ між абзацами',
+    letterSpacing: 'Міжлітерний інтервал',
     uiFontSize: 'Розмір шрифту інтерфейсу',
     globalZoom: 'Глобальне масштабування',
     globalZoomHint: 'Масштабує весь застосунок — редактор, попередній перегляд та інтерфейс. Корисно на дисплеях з високою щільністю пікселів. Клавіші: ⌘+ / ⌘− / ⌘0.',
@@ -2284,6 +2287,7 @@ export const uk: I18n = {
       underline: "Підкреслений",
       strike: "Закреслений",
       highlight: "Виділення",
+      textColor: 'Колір тексту',
       superscript: "Верхній індекс",
       subscript: "Нижній індекс",
       code: "Вбудований код",
@@ -2532,6 +2536,9 @@ export const uk: I18n = {
   },
   // 5.0 — selection bubble + touch keyboard bar
   formatBar: {
+    textColor: 'Колір тексту',
+    textColorClear: 'Скинути колір тексту',
+    textColorCustom: "Власний колір тексту",
     label: "Форматування",
     heading: "Заголовок",
     headingTip: "Заголовок — виберіть рівень",
@@ -2681,6 +2688,9 @@ export const uk: I18n = {
     run: 'Run',
     running: 'Running…',
     clear: 'Clear',
+  },
+  publish: {
+    menuLabel: "Опублікувати в блог / соцмережі…",
   },
   unusedAssets: {
     title: 'Clean Up Unused Images & Attachments',

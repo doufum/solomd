@@ -174,6 +174,7 @@ export const en = {
     segPreview: "Preview",
     segMindmap: "Mindmap",
     viewModes: "View mode",
+    switchTabs: "Switch tabs",
     more: "More",
     insert: "Insert",
     recent: "Recent",
@@ -456,6 +457,7 @@ export const en = {
     catSync: 'Sync',
     syncUnsupportedAndroid: 'Git-backed sync (version history, GitHub sync, proxy) isn\'t available in the Android build yet — the libgit2 engine it relies on isn\'t compiled into the Android binary. Use the desktop or iOS apps to sync this vault for now.',
     catIntegrations: 'Integrations',
+    catPlugins: 'Plugins & Publish',
     catExport: 'Export',
     catAdvanced: 'Advanced',
     catKeys: 'Shortcuts',
@@ -496,6 +498,7 @@ export const en = {
     fontSize: 'Editor Font Size',
     lineHeight: 'Line Height',
     paragraphSpacing: 'Paragraph Spacing',
+    letterSpacing: 'Letter Spacing',
     uiFontSize: 'UI Font Size',
     globalZoom: 'Global Zoom',
     globalZoomHint: 'Scales the entire app — editor, preview, and chrome. Useful on high-DPI screens. Keyboard: ⌘+ / ⌘− / ⌘0.',
@@ -2296,6 +2299,7 @@ export const en = {
       underline: "Underline",
       strike: "Strikethrough",
       highlight: "Highlight",
+      textColor: 'Text Color',
       superscript: "Superscript",
       subscript: "Subscript",
       code: "Inline Code",
@@ -2544,6 +2548,9 @@ export const en = {
   },
   // 5.0 — selection bubble + touch keyboard bar
   formatBar: {
+    textColor: 'Text Color',
+    textColorClear: 'Clear text color',
+    textColorCustom: "Custom text color",
     label: "Formatting",
     heading: "Heading",
     headingTip: "Heading — pick a level",
@@ -2693,6 +2700,9 @@ export const en = {
     run: 'Run',
     running: 'Running…',
     clear: 'Clear',
+  },
+  publish: {
+    menuLabel: "Publish to Social / Blog…",
   },
   unusedAssets: {
     title: 'Clean Up Unused Images & Attachments',

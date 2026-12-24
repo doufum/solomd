@@ -174,6 +174,7 @@ export const nl: I18n = {
     segPreview: "Voorbeeld",
     segMindmap: "Mindmap",
     viewModes: "Weergavemodus",
+    switchTabs: "Tabbladen wisselen",
     more: "Meer",
     insert: "Invoegen",
     recent: "Recent",
@@ -453,6 +454,7 @@ export const nl: I18n = {
     catSync: 'Synchronisatie',
     syncUnsupportedAndroid: 'Git-gebaseerde synchronisatie (versiegeschiedenis, GitHub-sync, proxy) is nog niet beschikbaar in de Android-build — de libgit2-engine waarvan het afhangt is niet in de Android-binary gecompileerd. Gebruik voorlopig de desktop- of iOS-app om deze kluis te synchroniseren.',
     catIntegrations: 'Integraties',
+    catPlugins: 'Plugins en publiceren',
     catExport: 'Exporteren',
     catAdvanced: 'Geavanceerd',
     catKeys: 'Sneltoetsen',
@@ -493,6 +495,7 @@ export const nl: I18n = {
     fontSize: 'Lettergrootte editor',
     lineHeight: 'Regelhoogte',
     paragraphSpacing: 'Alinea-afstand',
+    letterSpacing: 'Letterafstand',
     uiFontSize: 'Lettergrootte UI',
     globalZoom: 'Algemene zoom',
     globalZoomHint: 'Schaalt de hele app — editor, voorbeeld en interface. Handig op HiDPI-schermen. Toetsenbord: ⌘+ / ⌘− / ⌘0.',
@@ -2284,6 +2287,7 @@ export const nl: I18n = {
       underline: "Onderstrepen",
       strike: "Doorhalen",
       highlight: "Markeren",
+      textColor: 'Tekstkleur',
       superscript: "Superscript",
       subscript: "Subscript",
       code: "Inline code",
@@ -2532,6 +2536,9 @@ export const nl: I18n = {
   },
   // 5.0 — selection bubble + touch keyboard bar
   formatBar: {
+    textColor: 'Tekstkleur',
+    textColorClear: 'Tekstkleur wissen',
+    textColorCustom: "Aangepaste tekstkleur",
     label: "Opmaak",
     heading: "Kop",
     headingTip: "Kop — kies een niveau",
@@ -2681,6 +2688,9 @@ export const nl: I18n = {
     run: 'Run',
     running: 'Running…',
     clear: 'Clear',
+  },
+  publish: {
+    menuLabel: "Publiceren naar social / blog…",
   },
   unusedAssets: {
     title: 'Clean Up Unused Images & Attachments',

@@ -48,6 +48,7 @@ const SyncConflictModal = defineAsyncComponent(() => import('./components/SyncCo
 import SyncConflictGuardModal from './components/SyncConflictGuardModal.vue';
 import { isAbsoluteLocalPath, parseWikilinkTarget } from './lib/obsidian-wikilinks';
 const UnusedAssetsModal = defineAsyncComponent(() => import('./components/UnusedAssetsModal.vue'));
+const PublishModal = defineAsyncComponent(() => import('./components/PublishModal.vue'));
 import { useAutoCommit } from './composables/useAutoCommit';
 import { useGithubSync } from './composables/useGithubSync';
 import { useSessionRestore } from './composables/useSessionRestore';
@@ -902,6 +903,10 @@ watchEffect(() => {
   document.documentElement.style.setProperty(
     '--paragraph-spacing',
     `${settings.paragraphSpacing ?? 0.9}em`,
+  );
+  document.documentElement.style.setProperty(
+    '--editor-letter-spacing',
+    `${settings.letterSpacing ?? 0.02}em`,
   );
   // #684 — Unified alignment CSS variables for images, diagrams, and display math
   // across Live Edit, Preview, and Reading modes.
@@ -2065,6 +2070,11 @@ onMounted(async () => {
     tiles.initDefault(tabs.tabs[0].id);
   }
   tiles.syncActiveTab();
+  // Desktop cold-start in a narrow window (< 600px): land straight on the active
+  // editor after session/initial tabs are ready so body text is immediately readable.
+  if (!isMobile() && isNarrow.value && tabs.activeTab) {
+    phone.show('editor');
+  }
 
   // Window close. Rust intercepts the close of every editor window and names
   // the one being closed in the payload — the event reaches every window, and
@@ -2458,6 +2468,7 @@ window.addEventListener('solomd:leave-center-overlay', onLeaveCenterOverlay);
 window.addEventListener('solomd:open-settings', onOpenSettingsEvent as EventListener);
 window.addEventListener('solomd:open-sync-conflicts', onOpenSyncConflictsEvent);
 window.addEventListener('solomd:open-unused-assets', onOpenUnusedAssetsEvent);
+window.addEventListener('solomd:open-publish-modal', onOpenPublishModalEvent);
 window.addEventListener('solomd:switch-rs-pane', onSwitchRsPane);
 
 function onPageHide() {
@@ -2503,6 +2514,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('solomd:open-settings', onOpenSettingsEvent as EventListener);
   window.removeEventListener('solomd:open-sync-conflicts', onOpenSyncConflictsEvent);
   window.removeEventListener('solomd:open-unused-assets', onOpenUnusedAssetsEvent);
+  window.removeEventListener('solomd:open-publish-modal', onOpenPublishModalEvent);
   window.removeEventListener('solomd:switch-rs-pane', onSwitchRsPane);
   window.removeEventListener('solomd:open-agent-wizard', onOpenAgentWizard);
   window.removeEventListener('solomd:open-image-url-dialog', onOpenImageUrlDialog);
@@ -2674,6 +2686,24 @@ watch(isNarrow, (narrow, wasNarrow) => {
     if (showRightSidebar.value) {
       settings.toggleRightSidebar();
     }
+  }
+});
+// Desktop narrow-window continuity: when a desktop user drags the window narrower
+// than 600px, keep the active document body visible in the editor instead of
+// flipping to the phone home list, and temporarily hide the right sidebar without
+// permanently erasing the user's preference once they widen the window back.
+let autoHidRightSidebarInNarrow = false;
+watch(isNarrow, (narrow, wasNarrow) => {
+  if (isMobile() || wasNarrow === undefined || narrow === wasNarrow) return;
+  if (!wasNarrow && narrow) {
+    if (tabs.activeTab) phone.show('editor');
+    if (showRightSidebar.value) {
+      autoHidRightSidebarInNarrow = true;
+      settings.toggleRightSidebar();
+    }
+  } else if (wasNarrow && !narrow && autoHidRightSidebarInNarrow) {
+    autoHidRightSidebarInNarrow = false;
+    if (!showRightSidebar.value) settings.toggleRightSidebar();
   }
 });
 // Opening or switching to a note is what moves a phone to the editor — but
@@ -2879,6 +2909,13 @@ const unusedAssetsOpen = ref(false);
 function onOpenUnusedAssetsEvent() {
   settingsOpen.value = false;
   unusedAssetsOpen.value = true;
+}
+
+// #932 — Plugin-powered Social Media / Blog Publish modal state.
+const publishModalOpen = ref(false);
+function onOpenPublishModalEvent() {
+  settingsOpen.value = false;
+  publishModalOpen.value = true;
 }
 
 // #647 — Right sidebar vertical multi-tab layout support.
@@ -3505,6 +3542,7 @@ watchEffect(() => { void settings.aiEnabled; void settings.aiProvider; refreshAi
     <SyncConflictModal v-if="syncConflictOpen" v-model="syncConflictOpen" />
     <SyncConflictGuardModal />
     <UnusedAssetsModal v-if="unusedAssetsOpen" v-model="unusedAssetsOpen" />
+    <PublishModal v-if="publishModalOpen" v-model="publishModalOpen" />
     <UnsavedDialog
       :open="unsavedOpen"
       :mode="unsavedMode"

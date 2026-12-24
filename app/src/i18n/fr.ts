@@ -174,6 +174,7 @@ export const fr: I18n = {
     segPreview: "Aperçu",
     segMindmap: "Carte mentale",
     viewModes: "Mode d’affichage",
+    switchTabs: "Changer d’onglet",
     more: "Plus",
     insert: "Insérer",
     recent: "Récents",
@@ -453,6 +454,7 @@ export const fr: I18n = {
     catSync: 'Synchronisation',
     syncUnsupportedAndroid: 'La synchronisation basée sur Git (historique des versions, synchronisation GitHub, proxy) n\'est pas encore disponible sur Android — le moteur libgit2 dont elle dépend n\'est pas compilé dans le binaire Android. Utilisez pour l\'instant les applications de bureau ou iOS pour synchroniser ce coffre.',
     catIntegrations: 'Intégrations',
+    catPlugins: 'Plugins et publication',
     catExport: 'Export',
     catAdvanced: 'Avancé',
     catKeys: 'Raccourcis',
@@ -493,6 +495,7 @@ export const fr: I18n = {
     fontSize: 'Taille de police de l\'éditeur',
     lineHeight: 'Hauteur de ligne',
     paragraphSpacing: 'Espacement des paragraphes',
+    letterSpacing: 'Espacement des lettres',
     uiFontSize: 'Taille de police de l\'interface',
     globalZoom: 'Zoom global',
     globalZoomHint: 'Met à l\'échelle toute l\'application — éditeur, aperçu et interface. Utile sur écrans haute résolution. Clavier : ⌘+ / ⌘− / ⌘0.',
@@ -2267,6 +2270,7 @@ export const fr: I18n = {
       underline: "Souligné",
       strike: "Barré",
       highlight: "Surligner",
+      textColor: 'Couleur du texte',
       superscript: "Exposant",
       subscript: "Indice",
       code: "Code en ligne",
@@ -2515,6 +2519,9 @@ export const fr: I18n = {
   },
   // 5.0 — selection bubble + touch keyboard bar
   formatBar: {
+    textColor: 'Couleur du texte',
+    textColorClear: 'Effacer la couleur',
+    textColorCustom: "Couleur du texte personnalisée",
     label: "Mise en forme",
     heading: "Titre",
     headingTip: "Titre — choisir le niveau",
@@ -2664,6 +2671,9 @@ export const fr: I18n = {
     run: 'Run',
     running: 'Running…',
     clear: 'Clear',
+  },
+  publish: {
+    menuLabel: "Publier sur les réseaux / blog…",
   },
   unusedAssets: {
     title: 'Clean Up Unused Images & Attachments',

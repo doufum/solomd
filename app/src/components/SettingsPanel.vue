@@ -18,6 +18,7 @@ import { winTitleBar } from '../lib/chrome';
 import { quickCaptureError } from '../lib/quick-capture-status';
 import { previewGithubImagePath } from '../lib/image-upload';
 import type { MermaidRenderStyle } from '../lib/mermaid-lazy';
+import PluginsV2Section from './PluginsV2Section.vue';
 
 function openToolbarCustomize() {
   // #644 — Close Settings first so ToolbarCustomizeModal (same DsModal z-index,
@@ -225,7 +226,7 @@ function withChord(key: string, actionId: string): string {
 
 // v3.0 — left-side category nav. Settings was a 30+ item single scroll;
 // split into 6 groups so the user navigates by category, not by scroll.
-type SettingsCategory = 'basics' | 'writing' | 'sync' | 'integrations' | 'export' | 'keys' | 'advanced';
+type SettingsCategory = 'basics' | 'writing' | 'sync' | 'integrations' | 'plugins' | 'export' | 'keys' | 'advanced';
 type BasicsSubTab = 'appearance' | 'typography' | 'editor' | 'preview' | 'layout' | 'navigation';
 const activeCategory = ref<SettingsCategory>('basics');
 const activeBasicsBranch = ref<BasicsSubTab>('appearance');
@@ -516,6 +517,7 @@ const categories: { id: SettingsCategory; icon: string; labelKey: string }[] = [
   { id: 'writing', icon: 'pencil', labelKey: 'settings.catWriting' },
   { id: 'sync', icon: 'cloud', labelKey: 'settings.catSync' },
   { id: 'integrations', icon: 'plug', labelKey: 'settings.catIntegrations' },
+  { id: 'plugins', icon: 'sparkles', labelKey: 'settings.catPlugins' },
   { id: 'export', icon: 'export', labelKey: 'settings.catExport' },
   { id: 'keys', icon: 'keyboard', labelKey: 'settings.catKeys' },
   { id: 'advanced', icon: 'wrench', labelKey: 'settings.catAdvanced' },
@@ -576,7 +578,7 @@ async function setAsDefault() {
 // expiry guide, etc.) pass `initial-section` (and optionally `initial-sync-branch`)
 // to land directly on the target category and Sync sub-tab.
 const VALID_CATEGORIES = new Set<SettingsCategory>([
-  'basics', 'writing', 'sync', 'integrations', 'export', 'keys', 'advanced',
+  'basics', 'writing', 'sync', 'integrations', 'plugins', 'export', 'keys', 'advanced',
 ]);
 const VALID_SYNC_BRANCHES = new Set<SyncSubTab>([
   'git', 'vaults', 'cloud_api', 'local_vault', 'webdav', 'history',
@@ -1159,30 +1161,36 @@ function openThemeMarketplace() {
 }
 
 const baseFontFamilies = [
+  // Common Chinese writing faces (cross-platform stacks so KaiTi/SongTi/FangSong/HeiTi work on Windows, macOS & Linux)
+  { label: '宋体 (SimSun / Songti)', value: '"Songti SC", "SimSun", "STSong", "Noto Serif CJK SC", serif' },
+  { label: '楷体 (KaiTi / Kaiti)', value: '"Kaiti SC", "KaiTi", "STKaiti", "LXGW WenKai", serif' },
+  { label: '仿宋 (FangSong)', value: '"STFangsong", "FangSong", "FangSong_GB2312", serif' },
+  { label: '黑体 (SimHei / Heiti)', value: '"Heiti SC", "SimHei", "PingFang SC", "Microsoft YaHei", sans-serif' },
+  { label: '幼圆 / 圆体 (YouYuan / Yuanti)', value: '"Yuanti SC", "YouYuan", "PingFang SC", sans-serif' },
+  { label: '华文中宋 (STZhongsong)', value: '"STZhongsong", "Songti SC", "SimSun", serif' },
+  { label: '苹方 (PingFang SC)', value: 'PingFang SC' },
+  { label: '微软雅黑 (Microsoft YaHei)', value: 'Microsoft YaHei' },
+  { label: 'Noto Sans CJK SC (思源黑体)', value: 'Noto Sans CJK SC' },
+  { label: 'Noto Serif CJK SC (思源宋体)', value: 'Noto Serif CJK SC' },
+  { label: 'HarmonyOS Sans SC (鸿蒙黑体)', value: 'HarmonyOS Sans SC' },
+  { label: 'MiSans (小米兰亭)', value: 'MiSans' },
+  { label: 'Source Han Sans (思源黑体)', value: 'Source Han Sans SC' },
+  { label: 'Source Han Serif (思源宋体)', value: 'Source Han Serif SC' },
+  // Writing-friendly CJK faces (open source, install separately if missing)
+  { label: 'LXGW WenKai 霞鹜文楷', value: 'LXGW WenKai' },
+  { label: 'LXGW Bright 霞鹜新晨宋', value: 'LXGW Bright' },
+  { label: 'TsangerJinKai 仓耳今楷', value: 'TsangerJinKai03 W04' },
+  // Proportional — for prose / long-form writing
+  { label: 'System Sans (系统默认无衬线)', value: '-apple-system, "Segoe UI", system-ui, sans-serif' },
+  { label: 'Georgia (Serif)', value: 'Georgia' },
+  { label: 'Times New Roman (Serif)', value: 'Times New Roman' },
+  { label: 'Roboto', value: 'Roboto' },
   // Monospace — for code-heavy editing
   { label: 'JetBrains Mono', value: 'JetBrains Mono' },
   { label: 'SF Mono', value: 'SF Mono' },
   { label: 'Menlo', value: 'Menlo' },
   { label: 'Consolas', value: 'Consolas' },
   { label: 'Fira Code', value: 'Fira Code' },
-  // Proportional — for prose / long-form writing
-  { label: 'System Sans', value: '-apple-system, "Segoe UI", system-ui, sans-serif' },
-  { label: 'Georgia (Serif)', value: 'Georgia' },
-  { label: 'Times New Roman (Serif)', value: 'Times New Roman' },
-  // Common CJK faces that already ship on the OS
-  { label: 'PingFang SC', value: 'PingFang SC' },
-  { label: 'Microsoft YaHei', value: 'Microsoft YaHei' },
-  { label: 'Noto Sans CJK SC (思源黑体)', value: 'Noto Sans CJK SC' },
-  { label: 'Noto Serif CJK SC (思源宋体)', value: 'Noto Serif CJK SC' },
-  { label: 'HarmonyOS Sans SC (鸿蒙黑体)', value: 'HarmonyOS Sans SC' },
-  { label: 'MiSans (小米兰亭)', value: 'MiSans' },
-  { label: 'Roboto', value: 'Roboto' },
-  { label: 'Source Han Sans', value: 'Source Han Sans SC' },
-  { label: 'Source Han Serif', value: 'Source Han Serif SC' },
-  // Writing-friendly CJK faces (open source, install separately if missing)
-  { label: 'LXGW WenKai 霞鹜文楷', value: 'LXGW WenKai' },
-  { label: 'LXGW Bright 霞鹜新晨宋', value: 'LXGW Bright' },
-  { label: 'TsangerJinKai 仓耳今楷', value: 'TsangerJinKai03 W04' },
 ];
 const localDiscoveredFonts = ref<Array<{ label: string; value: string }>>([]);
 const fontFamilies = computed(() => {
@@ -1782,6 +1790,29 @@ function onSelectPdfFont(v: string) {
             step="0.05"
             :value="settings.paragraphSpacing ?? 0.9"
             @input="settings.setParagraphSpacing(+($event.target as HTMLInputElement).value)"
+          />
+        </section>
+
+        <section data-cat="basics" data-basics="typography">
+          <label>
+            {{ t('settings.letterSpacing') }}: {{ (settings.letterSpacing ?? 0.02).toFixed(2) }}em
+            <button
+              v-if="Math.abs((settings.letterSpacing ?? 0.02) - 0.02) > 0.001"
+              type="button"
+              class="link-button"
+              style="margin-left: 8px;"
+              @click="settings.resetLetterSpacing()"
+            >
+              {{ t('settings.globalZoomReset') }}
+            </button>
+          </label>
+          <input
+            type="range"
+            min="-0.02"
+            max="0.15"
+            step="0.01"
+            :value="settings.letterSpacing ?? 0.02"
+            @input="settings.setLetterSpacing(+($event.target as HTMLInputElement).value)"
           />
         </section>
 
@@ -2797,7 +2828,9 @@ function onSelectPdfFont(v: string) {
           </p>
         </section>
 
-        <section data-cat="integrations">
+        <PluginsV2Section v-if="!IS_APP_STORE_BUILD" />
+
+        <section data-cat="plugins">
           <h3 class="settings__group-title">
             {{ isZhLocale ? '轻量扩展与自定义脚本 (.solomd/plugins)' : 'User Extensions & Custom Scripts (.solomd/plugins)' }}
           </h3>
@@ -4467,6 +4500,7 @@ function onSelectPdfFont(v: string) {
 .settings__body[data-active-cat="writing"] > [data-cat="writing"],
 .settings__body[data-active-cat="sync"] > [data-cat="sync"],
 .settings__body[data-active-cat="integrations"] > [data-cat="integrations"],
+.settings__body[data-active-cat="plugins"] > [data-cat="plugins"],
 .settings__body[data-active-cat="export"] > [data-cat="export"],
 .settings__body[data-active-cat="keys"] > [data-cat="keys"],
 .settings__body[data-active-cat="advanced"] > [data-cat="advanced"] {
@@ -4476,6 +4510,7 @@ function onSelectPdfFont(v: string) {
 .settings__body[data-active-cat="writing"] > section[data-cat="writing"],
 .settings__body[data-active-cat="sync"] > section[data-cat="sync"],
 .settings__body[data-active-cat="integrations"] > section[data-cat="integrations"],
+.settings__body[data-active-cat="plugins"] > section[data-cat="plugins"],
 .settings__body[data-active-cat="export"] > section[data-cat="export"],
 .settings__body[data-active-cat="keys"] > section[data-cat="keys"],
 .settings__body[data-active-cat="advanced"] > section[data-cat="advanced"],

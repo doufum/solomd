@@ -174,6 +174,7 @@ export const ko: I18n = {
     segPreview: "미리보기",
     segMindmap: "마인드맵",
     viewModes: "보기 모드",
+    switchTabs: "탭 전환",
     more: "더 보기",
     insert: "삽입",
     recent: "최근",
@@ -453,6 +454,7 @@ export const ko: I18n = {
     catSync: '동기화',
     syncUnsupportedAndroid: 'Git 기반 동기화(버전 기록, GitHub 동기화, 프록시)는 아직 Android 빌드에서 사용할 수 없습니다. 이 기능이 의존하는 libgit2 엔진이 Android 바이너리에 포함되어 있지 않기 때문입니다. 당분간 데스크톱 또는 iOS 앱에서 동기화해 주세요.',
     catIntegrations: '통합',
+    catPlugins: '플러그인 및 발행',
     catExport: '내보내기',
     catAdvanced: '고급',
     catKeys: '단축키',
@@ -493,6 +495,7 @@ export const ko: I18n = {
     fontSize: '에디터 글꼴 크기',
     lineHeight: '줄 높이',
     paragraphSpacing: '단락 간격',
+    letterSpacing: '자간',
     uiFontSize: 'UI 글꼴 크기',
     globalZoom: '전체 확대/축소',
     globalZoomHint: '앱 전체 — 편집기, 미리보기, UI를 축척. 고해상도 화면에 유용. 단축키: ⌘+ / ⌘− / ⌘0.',
@@ -2267,6 +2270,7 @@ export const ko: I18n = {
       underline: "밑줄",
       strike: "취소선",
       highlight: "형광펜 강조",
+      textColor: '글자 색상',
       superscript: "위 첨자",
       subscript: "아래 첨자",
       code: "인라인 코드",
@@ -2515,6 +2519,9 @@ export const ko: I18n = {
   },
   // 5.0 — selection bubble + touch keyboard bar
   formatBar: {
+    textColor: '글자 색상',
+    textColorClear: '글자 색상 지우기',
+    textColorCustom: "사용자 지정 글자색",
     label: "서식",
     heading: "제목",
     headingTip: "제목 — 수준 선택",
@@ -2664,6 +2671,9 @@ export const ko: I18n = {
     run: 'Run',
     running: 'Running…',
     clear: 'Clear',
+  },
+  publish: {
+    menuLabel: "소셜 / 블로그에 게시…",
   },
   unusedAssets: {
     title: 'Clean Up Unused Images & Attachments',

@@ -174,6 +174,7 @@ export const ru: I18n = {
     segPreview: "Просмотр",
     segMindmap: "Ментальная карта",
     viewModes: "Режим просмотра",
+    switchTabs: "Переключить вкладки",
     more: "Ещё",
     insert: "Вставить",
     recent: "Недавние",
@@ -453,6 +454,7 @@ export const ru: I18n = {
     catSync: 'Синхронизация',
     syncUnsupportedAndroid: 'Синхронизация через Git (история версий, синхронизация с GitHub, прокси) пока недоступна в Android-версии: движок libgit2, на котором она построена, не входит в Android-сборку. Пока синхронизируйте это хранилище через настольное приложение или iOS.',
     catIntegrations: 'Интеграции',
+    catPlugins: 'Плагины и публикация',
     catExport: 'Экспорт',
     catAdvanced: 'Дополнительно',
     catKeys: 'Сочетания клавиш',
@@ -493,6 +495,7 @@ export const ru: I18n = {
     fontSize: 'Размер шрифта редактора',
     lineHeight: 'Межстрочный интервал',
     paragraphSpacing: 'Интервал между абзацами',
+    letterSpacing: 'Межбуквенный интервал',
     uiFontSize: 'Размер шрифта интерфейса',
     globalZoom: 'Общий масштаб',
     globalZoomHint: 'Масштабирует всё приложение — редактор, просмотр и панели. Удобно на экранах с высокой плотностью. Клавиши: ⌘+ / ⌘− / ⌘0.',
@@ -2258,6 +2261,7 @@ export const ru: I18n = {
       underline: "Подчёркнутый",
       strike: 'Зачёркнутый',
       highlight: "Выделение",
+      textColor: 'Цвет текста',
       superscript: "Надстрочный",
       subscript: "Подстрочный",
       code: 'Встроенный код',
@@ -2506,6 +2510,9 @@ export const ru: I18n = {
   },
   // 5.0 — selection bubble + touch keyboard bar
   formatBar: {
+    textColor: 'Цвет текста',
+    textColorClear: 'Сбросить цвет текста',
+    textColorCustom: "Свой цвет текста",
     label: "Форматирование",
     heading: "Заголовок",
     headingTip: "Заголовок — выберите уровень",
@@ -2655,6 +2662,9 @@ export const ru: I18n = {
     run: 'Run',
     running: 'Running…',
     clear: 'Clear',
+  },
+  publish: {
+    menuLabel: "Опубликовать в блог / соцсети…",
   },
   unusedAssets: {
     title: 'Clean Up Unused Images & Attachments',

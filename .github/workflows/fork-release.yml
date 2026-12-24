@@ -1,0 +1,172 @@
+name: Fork Release (macOS Apple Silicon)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: '发布 Tag（留空则自动读取 tauri.conf.json 版本号生成 vX.Y.Z）'
+        required: false
+        default: ''
+  workflow_call:
+    inputs:
+      tag:
+        description: '发布 Tag（例如 v5.6.8）'
+        required: true
+        type: string
+      ref:
+        description: '检出分支或 Commit SHA'
+        required: false
+        type: string
+        default: 'main'
+
+concurrency:
+  group: fork-release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  build-macos-arm64:
+    if: github.repository == 'doufum/solomd'
+    runs-on: macos-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          fetch-depth: 0
+
+      - name: Resolve version and tag
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          VER="$(node -p "require('./app/src-tauri/tauri.conf.json').version")"
+          TAG="${{ inputs.tag }}"
+          if [ -z "$TAG" ]; then
+            if [[ "${GITHUB_REF_TYPE:-}" == "tag" && "${GITHUB_REF_NAME:-}" == v* ]]; then
+              TAG="${GITHUB_REF_NAME}"
+            else
+              TAG="v${VER}"
+            fi
+          fi
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "Building SoloMD ${VER} for tag ${TAG}"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
+
+      - name: Cache Cargo
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: app/src-tauri -> target
+
+      - name: Install frontend dependencies
+        run: |
+          cd app
+          pnpm install --frozen-lockfile --config.strict-dep-builds=false
+
+      - name: Run quality gate
+        run: |
+          cd app
+          node scripts/quality-gate.mjs --fast
+
+      - name: Pre-build solomd-mcp sidecar (aarch64-apple-darwin)
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/build-mcp-sidecar.sh aarch64-apple-darwin
+
+      - name: Build macOS Apple Silicon DMG & App
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd app
+          pnpm tauri build --target aarch64-apple-darwin --bundles dmg,app
+
+      - name: Normalize asset name and checksum
+        id: asset
+        shell: bash
+        run: |
+          set -euo pipefail
+          VER="${{ steps.meta.outputs.version }}"
+          DMG_DIR="app/src-tauri/target/aarch64-apple-darwin/release/bundle/dmg"
+          FOUND_DMG="$(find "$DMG_DIR" -maxdepth 1 -name '*.dmg' | head -n 1)"
+          if [ -z "$FOUND_DMG" ] || [ ! -f "$FOUND_DMG" ]; then
+            echo "No DMG found under $DMG_DIR" >&2
+            exit 1
+          fi
+          OUT_DIR="${RUNNER_TEMP}/release-assets"
+          mkdir -p "$OUT_DIR"
+          TARGET_DMG="${OUT_DIR}/SoloMD_${VER}_aarch64.dmg"
+          cp "$FOUND_DMG" "$TARGET_DMG"
+          (cd "$OUT_DIR" && shasum -a 256 "SoloMD_${VER}_aarch64.dmg" > "SoloMD_${VER}_aarch64.dmg.sha256")
+          ls -lh "$OUT_DIR"
+          echo "dmg=${TARGET_DMG}" >> "$GITHUB_OUTPUT"
+          echo "sha=${OUT_DIR}/SoloMD_${VER}_aarch64.dmg.sha256" >> "$GITHUB_OUTPUT"
+
+      - name: Ensure git tag exists
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.meta.outputs.tag }}"
+          if ! git rev-parse "refs/tags/${TAG}" >/dev/null 2>&1; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -f "$TAG" HEAD
+            git push origin "refs/tags/${TAG}" --force
+          fi
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.meta.outputs.tag }}"
+          VER="${{ steps.meta.outputs.version }}"
+          DMG="${{ steps.asset.outputs.dmg }}"
+          SHA="${{ steps.asset.outputs.sha }}"
+          COMMIT_SHORT="$(git rev-parse --short HEAD)"
+
+          NOTES=$(cat <<EOF
+          ## SoloMD ${TAG} (Personal Pele Edition · macOS Apple Silicon)
+
+          - **构建提交**：\`${COMMIT_SHORT}\`
+          - **架构**：macOS Apple Silicon (\`aarch64-apple-darwin\`)
+          - **核心特性**：集成零依赖 Pele 统一 Mermaid 渲染引擎（Soft Modern 柔和亮暗色板，全 35 图种统一渲染）与应用内指向 \`doufum/solomd\` 的自动更新通道。
+
+          > **首次手动安装提示**：此构建为个人自用 ad-hoc 签名包（未做付费 Apple 公证）。若手动从浏览器下载 DMG 打开被 Gatekeeper 拦截，可执行：
+          > \`\`\`bash
+          > xattr -cr /Applications/SoloMD.app
+          > \`\`\`
+          > 通过应用内「检查更新」自动安装时会自动清理隔离属性并完成本地签名。
+          EOF
+          )
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$DMG" "$SHA" --clobber
+            gh release edit "$TAG" --title "SoloMD ${TAG} (macOS ARM64 · Pele)" --notes "$NOTES" --draft=false
+          else
+            gh release create "$TAG" "$DMG" "$SHA" \
+              --title "SoloMD ${TAG} (macOS ARM64 · Pele)" \
+              --notes "$NOTES" \
+              --latest
+          fi

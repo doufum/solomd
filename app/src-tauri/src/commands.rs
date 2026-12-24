@@ -4539,7 +4539,12 @@ fn installer_asset_name(clean_ver: &str, portable_win: bool) -> Option<String> {
         }
         return Some(format!("SoloMD_{clean_ver}_x64_en-US.msi"));
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+    {
+        let _ = portable_win;
+        return Some(format!("SoloMD_{clean_ver}_aarch64.dmg"));
+    }
+    #[cfg(all(target_os = "macos", not(target_arch = "aarch64")))]
     {
         let _ = portable_win;
         return Some(format!("SoloMD_{clean_ver}_universal.dmg"));
@@ -4563,6 +4568,7 @@ fn installer_asset_name(clean_ver: &str, portable_win: bool) -> Option<String> {
     None
 }
 
+#[allow(dead_code)]
 async fn probe_is_china_network(client: &reqwest::Client) -> bool {
     for trace_url in [
         "https://solomd.app/cdn-cgi/trace",
@@ -4587,6 +4593,7 @@ async fn probe_is_china_network(client: &reqwest::Client) -> bool {
     false
 }
 
+#[allow(dead_code)]
 async fn resolve_gitee_asset_url(
     client: &reqwest::Client,
     tag: &str,
@@ -5004,34 +5011,12 @@ pub async fn download_and_install_update(
         .build()
         .map_err(|e| format!("http client build failed: {e}"))?;
 
-    let is_cn = if prefer_cn {
-        true
-    } else {
-        probe_is_china_network(&client).await
-    };
-
-    let mut candidates: Vec<(&'static str, String)> = Vec::new();
+    // 自用 Fork 更新源：只从 doufum/solomd 的 GitHub Releases 下载，避免误装官方原版覆盖二开
+    let _ = prefer_cn;
     let github_url = format!(
-        "https://github.com/zhitongblog/solomd/releases/download/{tag}/{asset_name}"
+        "https://github.com/doufum/solomd/releases/download/{tag}/{asset_name}"
     );
-    let gitee_direct_url = format!(
-        "https://gitee.com/zhitong45/solomd/releases/download/{tag}/{asset_name}"
-    );
-
-    if is_cn {
-        if let Some(api_dl) = resolve_gitee_asset_url(&client, &tag, &asset_name).await {
-            candidates.push(("Gitee", api_dl));
-        }
-        candidates.push(("Gitee", gitee_direct_url));
-        candidates.push(("GitHub", github_url));
-    } else {
-        candidates.push(("GitHub", github_url));
-        if let Some(api_dl) = resolve_gitee_asset_url(&client, &tag, &asset_name).await {
-            candidates.push(("Gitee", api_dl));
-        }
-        candidates.push(("Gitee", gitee_direct_url));
-    }
-    candidates.dedup_by(|a, b| a.1 == b.1);
+    let candidates: Vec<(&'static str, String)> = vec![("GitHub", github_url)];
 
     let dest_dir = std::env::temp_dir();
     let part_path = dest_dir.join(format!("{asset_name}.part"));
@@ -5239,10 +5224,124 @@ pub async fn download_and_install_update(
 
     #[cfg(target_os = "macos")]
     {
-        std::process::Command::new("open")
+        // 先清理下载 DMG 的潜在 Gatekeeper 隔离属性
+        let _ = std::process::Command::new("xattr")
+            .args(["-cr"])
             .arg(&dest_path)
-            .spawn()
-            .map_err(|e| format!("failed to open DMG installer: {e}"))?;
+            .status();
+
+        // 定位当前正在运行的 .app 包路径（如 /Applications/SoloMD.app）
+        let app_bundle = std::env::current_exe().ok().and_then(|exe| {
+            exe.parent()
+                .and_then(|p| p.parent())
+                .and_then(|p| p.parent())
+                .filter(|p| p.extension().and_then(|e| e.to_str()) == Some("app"))
+                .map(|p| p.to_path_buf())
+        });
+
+        // 当应用位于可写目录（典型为 /Applications/SoloMD.app）时，启动独立后台更新脚本
+        // 自动挂载 DMG、原子替换 .app、清除隔离属性并执行本地 ad-hoc 签名后重启；
+        // 任一步失败自动回滚并回退到 `open <dmg>` 供手动拖拽安装。
+        let can_self_replace = app_bundle
+            .as_ref()
+            .and_then(|b| b.parent())
+            .map(|dir| {
+                let probe = dir.join(format!(".solomd-upd-probe-{}", std::process::id()));
+                if fs::File::create(&probe).is_ok() {
+                    let _ = fs::remove_file(&probe);
+                    true
+                } else {
+                    false
+                }
+            })
+            .unwrap_or(false);
+
+        if let (true, Some(target_app)) = (can_self_replace, app_bundle) {
+            let pid = std::process::id();
+            let relaunch_flag = if should_relaunch { "1" } else { "0" };
+            let script_path = std::env::temp_dir().join(format!("solomd-mac-update-{pid}.sh"));
+            let script_body = r#"#!/bin/bash
+set -euo pipefail
+PID="$1"
+DMG="$2"
+TARGET_APP="$3"
+RELAUNCH="$4"
+PARENT_DIR="$(dirname "$TARGET_APP")"
+STAGE_APP="$PARENT_DIR/.SoloMD.app.new.$$"
+BACKUP_APP="$PARENT_DIR/.SoloMD.app.old.$$"
+MNT="$(mktemp -d /tmp/solomd-dmg-mnt.XXXXXX)"
+
+cleanup() {
+  hdiutil detach "$MNT" -force >/dev/null 2>&1 || true
+  rmdir "$MNT" >/dev/null 2>&1 || true
+  rm -rf "$STAGE_APP" >/dev/null 2>&1 || true
+  rm -f "$0" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+
+# 等待当前 SoloMD 进程优雅退出（最多 15 秒）
+for _ in $(seq 1 30); do
+  if ! kill -0 "$PID" 2>/dev/null; then break; fi
+  sleep 0.5
+done
+
+if ! hdiutil attach -nobrowse -readonly -mountpoint "$MNT" "$DMG" >/dev/null 2>&1; then
+  open "$DMG"
+  exit 0
+fi
+
+if [ ! -d "$MNT/SoloMD.app" ]; then
+  open "$DMG"
+  exit 0
+fi
+
+ditto "$MNT/SoloMD.app" "$STAGE_APP"
+xattr -cr "$STAGE_APP" >/dev/null 2>&1 || true
+codesign --force --deep --sign - "$STAGE_APP" >/dev/null 2>&1 || true
+
+# 原子替换：先备份旧版再迁入新版，失败则回滚旧版
+mv "$TARGET_APP" "$BACKUP_APP"
+if mv "$STAGE_APP" "$TARGET_APP"; then
+  rm -rf "$BACKUP_APP" >/dev/null 2>&1 || true
+  rm -f "$DMG" >/dev/null 2>&1 || true
+  if [ "$RELAUNCH" = "1" ]; then
+    open -a "$TARGET_APP"
+  fi
+else
+  mv "$BACKUP_APP" "$TARGET_APP" >/dev/null 2>&1 || true
+  open "$DMG"
+fi
+"#;
+            fs::write(&script_path, script_body)
+                .map_err(|e| format!("write macOS update helper failed: {e}"))?;
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                let _ = fs::set_permissions(&script_path, fs::Permissions::from_mode(0o755));
+            }
+            std::process::Command::new("/bin/bash")
+                .arg(&script_path)
+                .arg(pid.to_string())
+                .arg(&dest_path)
+                .arg(&target_app)
+                .arg(relaunch_flag)
+                .stdin(std::process::Stdio::null())
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .spawn()
+                .map_err(|e| format!("spawn macOS update helper failed: {e}"))?;
+
+            let app_for_exit = app.clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_millis(600));
+                app_for_exit.exit(0);
+            });
+        } else {
+            std::process::Command::new("open")
+                .arg(&dest_path)
+                .spawn()
+                .map_err(|e| format!("failed to open DMG installer: {e}"))?;
+        }
     }
 
     #[cfg(target_os = "linux")]

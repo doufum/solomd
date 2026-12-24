@@ -5,25 +5,12 @@ import { openUrl } from '@tauri-apps/plugin-opener';
 import { IS_APP_STORE_BUILD } from './app-build';
 
 /**
- * Update check & direct installer download protocol.
- *
- * Three metadata sources, in priority order:
- *
- *   1. solomd.app /api/stats — Cloudflare Pages Function that proxies the
- *      GitHub releases API server-side, edge-cached for 5 min. Clients hit
- *      our own domain so they're never rate-limited (regardless of how many
- *      SoloMD installs share the same NAT IP).
- *   2. Gitee Releases API (prioritized in mainland China) / GitHub API
- *      fallback — used if #1 is unreachable.
- *
- * If all fail, we surface a `null` latest with `error: true` so the UI
- * shows "couldn't check, retry" instead of silently lying with "up to date"
- * (which was the v2.4.x bug that prompted this rewrite).
+ * 自用 Fork 更新检查与安装包直链协议（指向 doufum/solomd Releases）。
+ * 跳过上游 solomd.app 代理与 Gitee 镜像，避免误将自用 Pele 二开版覆盖回官方原版。
  */
 
-const STATS_URL = 'https://solomd.app/api/stats';
-const GITHUB_FALLBACK_URL = 'https://api.github.com/repos/zhitongblog/solomd/releases/latest';
-const GITEE_FALLBACK_URL = 'https://gitee.com/api/v5/repos/zhitong45/solomd/releases/latest';
+const GITHUB_RELEASE_API_URL = 'https://api.github.com/repos/doufum/solomd/releases/latest';
+const RELEASES_PAGE = 'https://github.com/doufum/solomd/releases';
 
 export interface UpdateResult {
   current: string;
@@ -76,9 +63,6 @@ function compareSemver(a: string, b: string): number {
 const MAS_BUILD = import.meta.env.VITE_MAS_BUILD === '1' || IS_APP_STORE_BUILD;
 
 export const isMasBuild = (): boolean => MAS_BUILD;
-
-const RELEASES_PAGE = 'https://github.com/zhitongblog/solomd/releases';
-const GITEE_RELEASES_PAGE = 'https://gitee.com/zhitong45/solomd/releases';
 
 let cachedIsChina: boolean | null = null;
 
@@ -137,42 +121,14 @@ export async function detectVisitorIsChina(): Promise<boolean> {
   return cachedIsChina;
 }
 
-async function fetchFromStatsProxy(): Promise<{ tag: string; url: string } | null> {
-  try {
-    const res = await fetch(STATS_URL, { cache: 'no-store' });
-    if (!res.ok) return null;
-    const data = (await res.json()) as { latest_tag?: string | null; latest_url?: string | null };
-    if (!data.latest_tag) return null;
-    return {
-      tag: data.latest_tag.replace(/^v/, ''),
-      url: data.latest_url || RELEASES_PAGE,
-    };
-  } catch {
-    return null;
-  }
-}
-
 async function fetchFromGitHubDirect(): Promise<{ tag: string; url: string } | null> {
   try {
-    const res = await fetch(GITHUB_FALLBACK_URL, { cache: 'no-store' });
+    const res = await fetch(GITHUB_RELEASE_API_URL, { cache: 'no-store' });
     if (!res.ok) return null;
     const data = (await res.json()) as { tag_name?: string; html_url?: string };
     const tag = (data.tag_name || '').replace(/^v/, '');
     if (!tag) return null;
     return { tag, url: data.html_url || RELEASES_PAGE };
-  } catch {
-    return null;
-  }
-}
-
-async function fetchFromGiteeDirect(): Promise<{ tag: string; url: string } | null> {
-  try {
-    const res = await fetch(GITEE_FALLBACK_URL, { cache: 'no-store' });
-    if (!res.ok) return null;
-    const data = (await res.json()) as { tag_name?: string };
-    const tag = (data.tag_name || '').replace(/^v/, '');
-    if (!tag) return null;
-    return { tag, url: `${GITEE_RELEASES_PAGE}/tag/v${tag}` };
   } catch {
     return null;
   }
@@ -184,16 +140,8 @@ export async function checkForUpdate(): Promise<UpdateResult> {
     return { current, latest: null, hasUpdate: false, url: '', error: false };
   }
 
-  // Try our own proxy first (no rate limit, edge-cached).
-  let info = await fetchFromStatsProxy();
-  if (!info) {
-    const isCn = isChinaByLocaleOrTimezone();
-    if (isCn) {
-      info = (await fetchFromGiteeDirect()) || (await fetchFromGitHubDirect());
-    } else {
-      info = (await fetchFromGitHubDirect()) || (await fetchFromGiteeDirect());
-    }
-  }
+  // 直接检查自用 Fork 仓库（doufum/solomd）的 GitHub Releases
+  const info = await fetchFromGitHubDirect();
 
   if (!info) {
     return {
@@ -216,25 +164,15 @@ export async function checkForUpdate(): Promise<UpdateResult> {
 }
 
 /**
- * Fallback browser opener when direct installer download fails or on mobile.
- * Automatically routes mainland China (`CN`) visitors to the Gitee release
- * mirror and international visitors to GitHub / solomd.app.
+ * 安装包直链失败时打开自用 Fork 的 GitHub Release 页面。
  */
 export async function openReleaseUrl(_url: string, version?: string | null): Promise<void> {
   try {
-    const isCn = await detectVisitorIsChina();
     const cleanVer = (version || '').trim().replace(/^v/, '');
-    if (isCn) {
-      const target = cleanVer
-        ? `${GITEE_RELEASES_PAGE}/tag/v${cleanVer}`
-        : GITEE_RELEASES_PAGE;
-      await openUrl(target);
-    } else {
-      const target = cleanVer
-        ? `${RELEASES_PAGE}/tag/v${cleanVer}`
-        : 'https://solomd.app/#download';
-      await openUrl(target);
-    }
+    const target = cleanVer
+      ? `${RELEASES_PAGE}/tag/v${cleanVer}`
+      : RELEASES_PAGE;
+    await openUrl(target);
   } catch {
     /* ignore */
   }

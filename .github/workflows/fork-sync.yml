@@ -1,0 +1,172 @@
+name: Fork Auto-Sync Upstream & Release
+
+on:
+  schedule:
+    # 每天北京时间 08:30 自动同步上游 zhitongblog/solomd@main
+    - cron: '30 0 * * *'
+  workflow_dispatch:
+    inputs:
+      force_release:
+        description: '即使版本号未变化也强制重新打包并更新当前版本 Release'
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: fork-auto-sync
+  cancel-in-progress: false
+
+jobs:
+  sync-and-verify:
+    if: github.repository == 'doufum/solomd'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+    outputs:
+      should_release: ${{ steps.plan.outputs.should_release }}
+      release_tag: ${{ steps.plan.outputs.release_tag }}
+      release_ref: ${{ steps.plan.outputs.release_ref }}
+
+    steps:
+      - name: Checkout fork main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          # 若将来希望连上游 .github/workflows/* 变动也能自动合入，可在仓库 Secrets 添加带 workflow 权限的 SYNC_PAT
+          token: ${{ secrets.SYNC_PAT || secrets.GITHUB_TOKEN }}
+
+      - name: Fetch upstream main
+        id: fetch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/zhitongblog/solomd.git
+          git fetch upstream main
+          AHEAD="$(git rev-list --count HEAD..upstream/main)"
+          echo "ahead=${AHEAD}" >> "$GITHUB_OUTPUT"
+          echo "Upstream commits ahead of fork main: ${AHEAD}"
+
+      - name: Attempt clean merge from upstream/main
+        id: merge
+        if: steps.fetch.outputs.ahead != '0'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git merge --no-edit upstream/main; then
+            echo "merged=true" >> "$GITHUB_OUTPUT"
+            echo "Merged upstream/main cleanly."
+          else
+            CONFLICTS="$(git diff --name-only --diff-filter=U || true)"
+            git merge --abort || true
+            echo "merged=false" >> "$GITHUB_OUTPUT"
+            BODY=$(cat <<EOF
+          自动同步 \`zhitongblog/solomd@main\` 时发现合并冲突，已自动中止合并以保护 \`main\` 分支。
+
+          ### 冲突文件
+          \`\`\`text
+          ${CONFLICTS}
+          \`\`\`
+
+          ### 处理方式
+          在本地仓库执行：
+          \`\`\`bash
+          git fetch upstream main
+          git merge upstream/main
+          # 解决冲突并运行 cd app && node scripts/quality-gate.mjs --fast
+          git push origin main
+          \`\`\`
+
+          运行记录：${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          EOF
+          )
+            gh issue create \
+              --title "[Fork Sync] 上游合并存在冲突，需人工处理" \
+              --body "$BODY"
+            exit 1
+          fi
+
+      - name: Setup Node.js
+        if: steps.merge.outputs.merged == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup pnpm
+        if: steps.merge.outputs.merged == 'true'
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - name: Verify quality gate & frontend build after merge
+        if: steps.merge.outputs.merged == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd app
+          if ! (pnpm install --no-frozen-lockfile --config.strict-dep-builds=false && node scripts/quality-gate.mjs --fast && pnpm run build); then
+            gh issue create \
+              --title "[Fork Sync] 合并上游后门禁或构建失败，未推送 main" \
+              --body "合并 \`zhitongblog/solomd@main\` 无 Git 冲突，但质量门禁或构建未通过，已中止推送。请查看运行日志：${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            exit 1
+          fi
+
+      - name: Push merged main
+        if: steps.merge.outputs.merged == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! git push origin main; then
+            gh issue create \
+              --title "[Fork Sync] 上游包含 workflow 变动或权限受限，无法自动推送 main" \
+              --body "合并与质量门禁已全部通过，但 \`git push origin main\` 被 GitHub 权限拦截（通常因上游修改了 \`.github/workflows/*\`，默认 \`GITHUB_TOKEN\` 无 \`workflows\` 写权限）。请在本地执行一次 \`git fetch upstream main && git merge upstream/main && git push origin main\`，或在仓库 Secrets 中配置带 \`repo + workflow\` 权限的 \`SYNC_PAT\`。日志：${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            exit 1
+          fi
+
+      - name: Decide whether to publish macOS Release
+        id: plan
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          VER="$(node -p "require('./app/src-tauri/tauri.conf.json').version")"
+          TAG="v${VER}"
+          HEAD_SHA="$(git rev-parse HEAD)"
+          FORCE="${{ inputs.force_release || false }}"
+
+          HAS_RELEASE="false"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            HAS_RELEASE="true"
+          fi
+
+          if [ "$FORCE" = "true" ] || [ "$HAS_RELEASE" = "false" ]; then
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
+            echo "release_tag=${TAG}" >> "$GITHUB_OUTPUT"
+            echo "release_ref=${HEAD_SHA}" >> "$GITHUB_OUTPUT"
+            echo "Will trigger macOS ARM64 release for ${TAG} at ${HEAD_SHA}"
+          else
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+            echo "release_tag=${TAG}" >> "$GITHUB_OUTPUT"
+            echo "release_ref=${HEAD_SHA}" >> "$GITHUB_OUTPUT"
+            echo "Release ${TAG} already exists and force_release is false; skipping build."
+          fi
+
+  release-macos:
+    needs: sync-and-verify
+    if: needs.sync-and-verify.outputs.should_release == 'true'
+    uses: ./.github/workflows/fork-release.yml
+    permissions:
+      contents: write
+    with:
+      tag: ${{ needs.sync-and-verify.outputs.release_tag }}
+      ref: ${{ needs.sync-and-verify.outputs.release_ref }}

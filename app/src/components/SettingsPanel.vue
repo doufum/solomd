@@ -17,6 +17,7 @@ import { useI18n } from '../i18n';
 import { winTitleBar } from '../lib/chrome';
 import { quickCaptureError } from '../lib/quick-capture-status';
 import { previewGithubImagePath } from '../lib/image-upload';
+import type { MermaidRenderStyle } from '../lib/mermaid-lazy';
 
 function openToolbarCustomize() {
   // #644 — Close Settings first so ToolbarCustomizeModal (same DsModal z-index,
@@ -1525,7 +1526,7 @@ function onSelectPdfFont(v: string) {
             <label style="display:block;margin-bottom:4px;">{{ t('settings.mermaidStyle') }}</label>
             <select
               :value="settings.mermaidStyle"
-              @change="settings.setMermaidStyle(($event.target as HTMLSelectElement).value as 'soft' | 'sharp' | 'native')"
+              @change="settings.setMermaidStyle(($event.target as HTMLSelectElement).value as MermaidRenderStyle)"
             >
               <option value="soft">{{ t('settings.mermaidStyleSoft') }}</option>
               <option value="sharp">{{ t('settings.mermaidStyleSharp') }}</option>

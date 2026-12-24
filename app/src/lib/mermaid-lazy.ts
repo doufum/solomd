@@ -24,6 +24,8 @@ import type mermaidNS from 'mermaid';
 import {
   buildNativeMermaidConfig,
   getMermaidRenderStyle,
+  hasMermaidJsClickCallback,
+  isMermaidRenderStyle,
   renderWithPele,
   setMermaidRenderStyle,
   type MermaidRenderStyle,
@@ -32,6 +34,7 @@ import {
 
 export {
   getMermaidRenderStyle,
+  isMermaidRenderStyle,
   setMermaidRenderStyle,
   type MermaidRenderStyle,
 };
@@ -116,6 +119,32 @@ export function formatMermaidError(err: unknown, code?: string): string {
 }
 
 /**
+ * 共用 Mermaid 源码预处理与容错重试辅助函数：
+ * 先应用 #600 行内粗体转换；若解析抛错且存在未加引号的 `@`/`()` 标签，按 #276 补引号重试一次。
+ */
+async function runWithMermaidPreprocessing<T>(
+  code: string,
+  run: (preparedCode: string, isRetry: boolean) => Promise<T>,
+  onBeforeRetry?: () => void,
+): Promise<T> {
+  const prepared = formatMermaidInlineBold(code);
+  try {
+    return await run(prepared, false);
+  } catch (firstErr) {
+    const quoted = quoteUnquotedMermaidLabels(prepared);
+    if (quoted !== prepared) {
+      onBeforeRetry?.();
+      try {
+        return await run(quoted, true);
+      } catch {
+        /* 保留首次解析错误以提供最直观的报错位置 */
+      }
+    }
+    throw firstErr;
+  }
+}
+
+/**
  * Render into a host that is in the document (mermaid measures text with
  * getBBox, which needs layout) but out of flow and invisible, then drop it.
  */
@@ -131,6 +160,7 @@ export async function safeRender(
   // with "element.firstChild is null". A page-wide suffix keeps every render
   // (and the `#id` selectors inside its SVG) distinct.
   const renderId = `${id}-r${++renderSeq}`;
+  let retryId: string | null = null;
   const host = doc.createElement('div');
   host.setAttribute('aria-hidden', 'true');
   host.setAttribute('data-mermaid-scratch', '1');
@@ -141,23 +171,20 @@ export async function safeRender(
       'visibility:hidden;pointer-events:none;overflow:hidden;',
   );
   doc.body.appendChild(host);
-  const prepared = formatMermaidInlineBold(code);
   try {
-    return await mermaid.render(renderId, prepared, host);
+    return await runWithMermaidPreprocessing(
+      code,
+      (src, isRetry) => {
+        const currentId = isRetry ? (retryId = `${id}-r${++renderSeq}`) : renderId;
+        return mermaid.render(currentId, src, host);
+      },
+      () => {
+        removeMermaidLeftovers(renderId, doc);
+        host.innerHTML = '';
+      },
+    );
   } catch (firstErr) {
-    // #276 — if the diagram failed to parse and contains unquoted `@` or `()`
-    // inside `[...]` node labels, retry once with those labels quoted.
-    const quoted = quoteUnquotedMermaidLabels(prepared);
-    if (quoted !== prepared) {
-      removeMermaidLeftovers(renderId, doc);
-      host.innerHTML = '';
-      const retryId = `${id}-r${++renderSeq}`;
-      try {
-        return await mermaid.render(retryId, quoted, host);
-      } catch {
-        removeMermaidLeftovers(retryId, doc);
-      }
-    }
+    if (retryId) removeMermaidLeftovers(retryId, doc);
     const msg = formatMermaidError(firstErr, code);
     if (firstErr instanceof Error && msg !== firstErr.message) {
       firstErr.message = msg;
@@ -166,6 +193,7 @@ export async function safeRender(
   } finally {
     host.remove();
     removeMermaidLeftovers(renderId, doc);
+    if (retryId) removeMermaidLeftovers(retryId, doc);
   }
 }
 
@@ -321,25 +349,15 @@ export function renderMermaidCached(
   // Reserve the slot so a second caller doesn't start a duplicate render.
   storeMermaidSvg(key, { svg: null, error: null });
   const job = queueMermaidJob(async () => {
-    // 1. 当选择 'soft' 或 'sharp' 时，统一由 Pele 渲染全部 35 种图表
-    if (style !== 'native') {
-      const prepared = formatMermaidInlineBold(code);
+    // 1. 当选择 'soft' 或 'sharp' 且无 JS 回调型 click 指令时，统一由 Pele 渲染全部 35 种图表
+    if (style !== 'native' && !hasMermaidJsClickCallback(code)) {
       try {
-        const svg = await renderWithPele(theme, prepared, style);
+        const svg = await runWithMermaidPreprocessing(code, (src) =>
+          renderWithPele(theme, src, style),
+        );
         storeMermaidSvg(key, { svg, bindFunctions: null, error: null });
         return;
       } catch (firstErr) {
-        // #276 — 若因节点标签包含未加引号的 @ 或 () 解析失败，自动补引号重试一次
-        const quoted = quoteUnquotedMermaidLabels(prepared);
-        if (quoted !== prepared) {
-          try {
-            const svg = await renderWithPele(theme, quoted, style);
-            storeMermaidSvg(key, { svg, bindFunctions: null, error: null });
-            return;
-          } catch {
-            /* 继续向下交由原生 Mermaid v11 兜底 */
-          }
-        }
         console.debug('[mermaid] Pele fallback to native Mermaid:', firstErr);
       }
     }

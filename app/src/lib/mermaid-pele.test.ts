@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildNativeMermaidConfig,
+  hasMermaidJsClickCallback,
   renderWithPele,
 } from './mermaid-pele.ts';
 import {
@@ -38,14 +39,33 @@ test('renderWithPele 在 soft 模式下生成柔和现代自包含 SVG（圆角�
   assert.match(darkSvg, /svg\[data-pele-scope="pele-soft-dark"\]/);
   assert.doesNotMatch(darkSvg, /color-mix\(/);
 
-  // 模拟 DOCX/EPUB 导出剥离 <svg style="..."> 后，根颜色变量与标准 SVG rx 属性仍然完整保留
+  // 模拟 DOCX/EPUB 导出剥离 <svg style="..."> 后，根颜色变量、16px 基准字号与标准 SVG rx 属性仍然完整保留
   const sharpSvg = await renderWithPele('default', code, 'sharp');
   assert.match(sharpSvg, /^<svg data-pele-scope="pele-sharp-default"/);
   assert.doesNotMatch(sharpSvg, /color-mix\(/);
   const stripped = sharpSvg.replace(/<svg([^>]*)\s+style="[^"]*"/, '<svg$1');
   assert.match(stripped, /--_bg:\s*#FFFFFF;/);
   assert.match(stripped, /--_fg:\s*#1F2328;/);
+  assert.match(stripped, /font-size:\s*16px;/);
   assert.match(stripped, /rx="4" ry="4"/);
+});
+
+test('带自定义 style 的节点正确剥离 rx:var(--_r) 并写入标准 SVG rx/ry 属性', async () => {
+  const styledCode = `flowchart TB
+    A["主节点"] --> B["高亮节点"]
+    style B fill:#E3F5EB,stroke:#7BC69B,color:#166534
+  `;
+  const svg = await renderWithPele('default', styledCode, 'soft');
+  assert.doesNotMatch(svg, /rx\s*:\s*var\(--_r\)/);
+  // 高亮节点保留自定义填充色的同时拥有标准 rx="12" ry="12"
+  assert.match(svg, /<rect[^>]*rx="12" ry="12"[^>]*fill:#E3F5EB/);
+});
+
+test('hasMermaidJsClickCallback 准确区分 URL 链接与 JS 回调函数', () => {
+  assert.equal(hasMermaidJsClickCallback('flowchart TD\n  A --> B\n  click A "https://example.com" "tip"'), false);
+  assert.equal(hasMermaidJsClickCallback('flowchart TD\n  A --> B\n  click A href "https://example.com"'), false);
+  assert.equal(hasMermaidJsClickCallback('flowchart TD\n  A --> B\n  click A myCallback "tip"'), true);
+  assert.equal(hasMermaidJsClickCallback('flowchart TD\n  A --> B\n  click A call onNodeClick()'), true);
 });
 
 test('renderWithPele 原生统一支持多类图表（含 Class 泛型、ER 完整关系、Mindmap、Pie、Gantt 等）', async () => {

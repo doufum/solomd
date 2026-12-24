@@ -1449,98 +1449,144 @@ async function processPlainLiveRenderedBlocks(onlyBlockIndex?: number) {
     }
   }
 
-  const mermaidBlocks = hostEl.querySelectorAll('.plain-block__render pre > code.language-mermaid');
   // #522 — no eager `initMermaid` here. Each render goes through the shared
   // page-wide queue (serialised, yielding between jobs) and the theme+source
   // cache, so a 50-diagram note no longer blocks this pass for a minute and
   // re-opening the same note costs nothing. The plain view has no viewport
   // gating: all of its blocks are on screen at once and need their SVG.
   const mermaidTheme = mermaidThemeFor(settings.theme);
+  const mermaidStyle = settings.mermaidStyle;
+  const isZh = (settings.language || '').toLowerCase().startsWith('zh');
+
+  /** 构造带缩放、右键菜单与交互绑定的 Plain-Live Mermaid 容器 */
+  const buildPlainMermaidWrap = (
+    code: string,
+    svgHtml: string,
+    bindFunctions?: ((el: Element) => void) | null,
+  ): HTMLDivElement => {
+    const wrap = document.createElement('div');
+    wrap.className = 'plain-mermaid-block';
+    wrap.dataset.mermaidSource = code;
+    wrap.dataset.mermaidTheme = mermaidTheme;
+    wrap.dataset.mermaidStyle = mermaidStyle;
+    wrap.innerHTML = svgHtml;
+    const openZoom = () => {
+      const svg = wrap.querySelector('svg');
+      if (!svg) return;
+      openImageOverlay({
+        source: svg,
+        strings: {
+          close: isZh ? '关闭' : 'Close',
+          zoomIn: isZh ? '放大' : 'Zoom in',
+          zoomOut: isZh ? '缩小' : 'Zoom out',
+          resetZoom: isZh ? '重置缩放' : 'Reset zoom',
+          image: isZh ? '图片' : 'Image',
+          diagram: isZh ? '图表' : 'Diagram',
+        },
+      });
+    };
+    // #889 — click-to-zoom + hover button only when the user opted in.
+    if (settings.chartClickToZoom) {
+      wrap.classList.add('plain-mermaid-block--zoomable');
+      const zoomBtn = document.createElement('button');
+      zoomBtn.type = 'button';
+      zoomBtn.className = 'cm-mermaid-zoom-btn';
+      zoomBtn.title = isZh ? '放大查看' : 'Zoom diagram';
+      zoomBtn.setAttribute('aria-label', 'Zoom diagram');
+      zoomBtn.textContent = '⤢';
+      zoomBtn.addEventListener('mousedown', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+      });
+      zoomBtn.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        openZoom();
+      });
+      wrap.appendChild(zoomBtn);
+      wrap.addEventListener('click', (ev) => {
+        if ((ev.target as Element | null)?.closest?.('a, button')) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        openZoom();
+      });
+    }
+    // #889 / #886 — right-click menu: zoom / copy as image / edit diagram.
+    wrap.addEventListener('contextmenu', (ev) => {
+      if ((ev.target as Element | null)?.closest?.('a')) return;
+      const svg = wrap.querySelector('svg');
+      openChartContextMenu(ev, {
+        zh: isZh,
+        hasSvg: !!svg,
+        onZoom: openZoom,
+        onCopy: () => {
+          if (svg) void copyDiagramSvgToClipboard(svg, isZh);
+        },
+        onEdit: () => {
+          openDiagramSourceDialog({
+            source: code,
+            zh: isZh,
+            onSave: (next) => {
+              const updated = replaceDiagramSource(plainText.value || '', code, next);
+              if (updated == null) return;
+              recordPlainHistory();
+              plainText.value = updated;
+              tabs.setContent(props.tab.id, updated);
+            },
+          });
+        },
+      });
+    });
+    bindMermaidInteractions(wrap, bindFunctions);
+    return wrap;
+  };
+
+  // 1) 初次渲染尚未替换的 Mermaid 代码块
+  const mermaidBlocks = hostEl.querySelectorAll('.plain-block__render pre > code.language-mermaid');
   for (const block of Array.from(mermaidBlocks)) {
     const pre = block.parentElement as HTMLElement | null;
     if (!pre || pre.dataset.rendered === '1') continue;
     pre.dataset.rendered = '1';
     const code = (block.textContent || '').trim();
-    const result = await renderMermaidCached(mermaidTheme, code);
+    const result = await renderMermaidCached(mermaidTheme, code, { style: mermaidStyle });
     if (!pre.isConnected) continue; // the plain view was rebuilt while queued
     if (result.svg) {
-      const wrap = document.createElement('div');
-      wrap.className = 'plain-mermaid-block';
-      wrap.dataset.mermaidSource = code;
-      wrap.innerHTML = result.svg;
-      const isZh = (settings.language || '').toLowerCase().startsWith('zh');
-      const openZoom = () => {
-        const svg = wrap.querySelector('svg');
-        if (!svg) return;
-        openImageOverlay({
-          source: svg,
-          strings: {
-            close: isZh ? '关闭' : 'Close',
-            zoomIn: isZh ? '放大' : 'Zoom in',
-            zoomOut: isZh ? '缩小' : 'Zoom out',
-            resetZoom: isZh ? '重置缩放' : 'Reset zoom',
-            image: isZh ? '图片' : 'Image',
-            diagram: isZh ? '图表' : 'Diagram',
-          },
-        });
-      };
-      // #889 — click-to-zoom + hover button only when the user opted in.
-      if (settings.chartClickToZoom) {
-        wrap.classList.add('plain-mermaid-block--zoomable');
-        const zoomBtn = document.createElement('button');
-        zoomBtn.type = 'button';
-        zoomBtn.className = 'cm-mermaid-zoom-btn';
-        zoomBtn.title = isZh ? '放大查看' : 'Zoom diagram';
-        zoomBtn.setAttribute('aria-label', 'Zoom diagram');
-        zoomBtn.textContent = '⤢';
-        zoomBtn.addEventListener('mousedown', (ev) => {
-          ev.preventDefault();
-          ev.stopPropagation();
-        });
-        zoomBtn.addEventListener('click', (ev) => {
-          ev.preventDefault();
-          ev.stopPropagation();
-          openZoom();
-        });
-        wrap.appendChild(zoomBtn);
-        wrap.addEventListener('click', (ev) => {
-          if ((ev.target as Element | null)?.closest?.('a, button')) return;
-          ev.preventDefault();
-          ev.stopPropagation();
-          openZoom();
-        });
-      }
-      // #889 / #886 — right-click menu: zoom / copy as image / edit diagram.
-      wrap.addEventListener('contextmenu', (ev) => {
-        if ((ev.target as Element | null)?.closest?.('a')) return;
-        const svg = wrap.querySelector('svg');
-        openChartContextMenu(ev, {
-          zh: isZh,
-          hasSvg: !!svg,
-          onZoom: openZoom,
-          onCopy: () => {
-            if (svg) void copyDiagramSvgToClipboard(svg, isZh);
-          },
-          onEdit: () => {
-            openDiagramSourceDialog({
-              source: code,
-              zh: isZh,
-              onSave: (next) => {
-                const updated = replaceDiagramSource(plainText.value || '', code, next);
-                if (updated == null) return;
-                recordPlainHistory();
-                plainText.value = updated;
-                tabs.setContent(props.tab.id, updated);
-              },
-            });
-          },
-        });
-      });
-      pre.replaceWith(wrap);
-      bindMermaidInteractions(wrap, result.bindFunctions);
+      pre.replaceWith(buildPlainMermaidWrap(code, result.svg, result.bindFunctions));
     } else {
       pre.classList.add('plain-block__broken');
+      pre.dataset.mermaidSource = code;
+      pre.dataset.mermaidTheme = mermaidTheme;
+      pre.dataset.mermaidStyle = mermaidStyle;
       pre.textContent = `Mermaid error: ${result.error ?? 'unknown error'}`;
+    }
+  }
+
+  // 2) 主题或 Mermaid 风格切换时，对已有成功块与错误块执行原地重绘
+  const existingMermaidBlocks = hostEl.querySelectorAll<HTMLElement>(
+    '.plain-mermaid-block[data-mermaid-source], .plain-block__broken[data-mermaid-source]',
+  );
+  for (const el of Array.from(existingMermaidBlocks)) {
+    if (
+      el.dataset.mermaidTheme === mermaidTheme &&
+      el.dataset.mermaidStyle === mermaidStyle &&
+      el.classList.contains('plain-mermaid-block')
+    ) {
+      continue;
+    }
+    const code = (el.dataset.mermaidSource || '').trim();
+    if (!code) continue;
+    const result = await renderMermaidCached(mermaidTheme, code, { style: mermaidStyle });
+    if (!el.isConnected) continue;
+    if (result.svg) {
+      el.replaceWith(buildPlainMermaidWrap(code, result.svg, result.bindFunctions));
+    } else {
+      const errBox = document.createElement('pre');
+      errBox.className = 'plain-block__broken';
+      errBox.dataset.mermaidSource = code;
+      errBox.dataset.mermaidTheme = mermaidTheme;
+      errBox.dataset.mermaidStyle = mermaidStyle;
+      errBox.textContent = `Mermaid error: ${result.error ?? 'unknown error'}`;
+      el.replaceWith(errBox);
     }
   }
 

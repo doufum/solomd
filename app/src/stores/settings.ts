@@ -6,7 +6,7 @@ import {
   isMermaidRenderStyle,
   setMermaidRenderStyle,
   type MermaidRenderStyle,
-} from '../lib/mermaid-pele';
+} from '../lib/mermaid-lazy';
 import type { WindowsEditorEngine } from '../lib/platform';
 import { isMobile } from '../lib/platform';
 import {
@@ -20,7 +20,8 @@ import {
   type AiRewriteShortcut,
 } from '../lib/ai-rewrite-shortcuts';
 
-const LS_KEY = 'solomd.settings.v1';
+export const SETTINGS_STORAGE_KEY = 'solomd.settings.v1';
+const LS_KEY = SETTINGS_STORAGE_KEY;
 const DEVICE_ID_KEY = 'solomd.deviceId.v1';
 
 /**

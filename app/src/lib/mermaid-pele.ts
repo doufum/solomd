@@ -22,13 +22,30 @@ export function getMermaidRenderStyle(): MermaidRenderStyle {
 }
 
 export function setMermaidRenderStyle(style: MermaidRenderStyle): void {
-  if (style === 'soft' || style === 'sharp' || style === 'native') {
+  if (isMermaidRenderStyle(style)) {
     currentMermaidRenderStyle = style;
   }
 }
 
 export function isMermaidRenderStyle(v: unknown): v is MermaidRenderStyle {
   return v === 'soft' || v === 'sharp' || v === 'native';
+}
+
+/**
+ * 检测代码是否包含依赖原生 Mermaid `bindFunctions` 的 JS 回调型 `click` 指令
+ * （如 `click A callback` 或 `click A call fn()`）。
+ * 纯链接跳转（`click A "https://..."` / `click A href "..."`）Pele 原生即支持 `<a href>` 与 `<title>`。
+ */
+export function hasMermaidJsClickCallback(code: string): boolean {
+  for (const rawLine of code.split('\n')) {
+    const line = rawLine.trim();
+    if (!/^click\s+\S+\s+/i.test(line)) continue;
+    const rest = line.replace(/^click\s+\S+\s+/i, '').trim();
+    // 排除 href 关键字或以引号包裹的 URL 链接
+    if (/^href\b/i.test(rest) || /^["']/.test(rest)) continue;
+    return true;
+  }
+  return false;
 }
 
 type PeleModule = typeof import('pele');
@@ -238,7 +255,13 @@ ${seriesVars}
     --_hw: bold;
     --_tw: bold;
     color: ${p.fg};
+    fill: ${p.fg};
+    font-size: 16px;
     font-family: ${fontStack};
+    letter-spacing: normal;
+    word-spacing: normal;
+    text-transform: none;
+    direction: ltr;
   }${softRules}
 </style>`;
 
@@ -254,10 +277,27 @@ ${seriesVars}
     (_m, pctStr: string) => mixHex(p.surfaceAlt, p.bg, Number(pctStr) / 100),
   );
 
-  // 3. 将 style="rx:var(--_r)" 升级为标准 SVG 属性 rx/ry（避免 DOCX/EPUB 剥离 style 后退回直角）
+  // 3. 将元素内联 style 中的 `rx:var(--_r)`（无论单独存在或与 fill/stroke 并存）
+  //    升级为标准 SVG 属性 `rx`/`ry`，避免 Safari 与 DOCX/EPUB 剥离 style 后退回直角
   const rAttr = String(p.radius);
-  out = out.replace(/\bstyle="rx:var\(--_r\)"/g, `rx="${rAttr}" ry="${rAttr}"`);
-  out = out.replace(/;rx:var\(--_r\)/g, '');
+  out = out.replace(/<([a-zA-Z][\w:-]*)\b([^>]*?)\bstyle="([^"]*rx:var\(--_r\)[^"]*)"([^>]*?)(\/?)>/g, (
+    _m,
+    tag: string,
+    before: string,
+    styleVal: string,
+    after: string,
+    selfClose: string,
+  ) => {
+    const restStyle = styleVal
+      .split(';')
+      .map((part) => part.trim())
+      .filter((part) => part.length > 0 && !/^rx\s*:\s*var\(--_r\)$/i.test(part))
+      .join(';');
+    const styleAttr = restStyle ? ` style="${restStyle}"` : '';
+    const hasRx = /\brx="/.test(before) || /\brx="/.test(after);
+    const radiusAttr = hasRx ? '' : ` rx="${rAttr}" ry="${rAttr}"`;
+    return `<${tag}${before}${radiusAttr}${styleAttr}${after}${selfClose}>`;
+  });
 
   if (!isSoft) return out;
 

@@ -5,10 +5,11 @@ import { loadRenderDeps } from '../lib/render-deps';
 import {
   bindMermaidInteractions,
   getMermaidRenderStyle,
+  isMermaidRenderStyle,
   renderMermaidCached,
   setMermaidRenderStyle,
 } from '../lib/mermaid-lazy';
-import { isMermaidRenderStyle } from '../lib/mermaid-pele';
+import { SETTINGS_STORAGE_KEY } from '../stores/settings';
 import { themeFamily } from '../lib/themes';
 import type { Theme } from '../types';
 import { getCurrentWindow } from '@tauri-apps/api/window';
@@ -20,7 +21,7 @@ const TITLE_KEY = 'solomd:slideshow:title';
 const THEME_KEY = 'solomd:slideshow:theme';
 const SCALE_KEY = 'solomd:slideshow:scale';
 const SETTINGS_KEY = 'solomd:settings';
-const SETTINGS_V1_KEY = 'solomd.settings.v1';
+const SETTINGS_V1_KEY = SETTINGS_STORAGE_KEY;
 
 const SCALE_MIN = 60;
 const SCALE_MAX = 180;
@@ -49,25 +50,34 @@ const idx = ref(0);
 const showHelp = ref(false);
 const title = ref('');
 
-function syncMermaidStyleFromStorage(): void {
+/** 解析本地持久化设置并同步 Mermaid 渲染风格，返回是否发生风格变更 */
+function syncMermaidStyleFromStorage(): boolean {
   try {
     const raw = localStorage.getItem(SETTINGS_V1_KEY) || localStorage.getItem(SETTINGS_KEY);
-    if (!raw) return;
+    if (!raw) return false;
     const parsed = JSON.parse(raw) as { mermaidStyle?: unknown };
-    if (isMermaidRenderStyle(parsed.mermaidStyle)) {
+    if (isMermaidRenderStyle(parsed.mermaidStyle) && parsed.mermaidStyle !== getMermaidRenderStyle()) {
       setMermaidRenderStyle(parsed.mermaidStyle);
+      return true;
     }
   } catch {}
+  return false;
 }
 
 function readInitialThemeAndLang(): { theme: 'light' | 'dark'; isZh: boolean } {
-  syncMermaidStyleFromStorage();
   let appTheme: 'light' | 'dark' = 'dark';
   let isZh = false;
   try {
     const rawSettings = localStorage.getItem(SETTINGS_V1_KEY) || localStorage.getItem(SETTINGS_KEY);
     if (rawSettings) {
-      const parsed = JSON.parse(rawSettings) as { theme?: Theme; language?: string };
+      const parsed = JSON.parse(rawSettings) as {
+        theme?: Theme;
+        language?: string;
+        mermaidStyle?: unknown;
+      };
+      if (isMermaidRenderStyle(parsed.mermaidStyle)) {
+        setMermaidRenderStyle(parsed.mermaidStyle);
+      }
       if (parsed.theme) appTheme = themeFamily(parsed.theme);
       if (parsed.language === 'zh') isZh = true;
     } else if (typeof navigator !== 'undefined' && /^zh/i.test(navigator.language || '')) {
@@ -439,6 +449,14 @@ function onKey(e: KeyboardEvent) {
   }
 }
 
+/** 监听主窗口 localStorage 变更，实时重绘已打开 Slideshow 内的 Mermaid 图表 */
+function onStorage(ev: StorageEvent): void {
+  if (ev.key && ev.key !== SETTINGS_V1_KEY && ev.key !== SETTINGS_KEY) return;
+  if (syncMermaidStyleFromStorage() && slidesRef.value) {
+    void renderSlideMermaid(slidesRef.value).catch(() => {});
+  }
+}
+
 onMounted(async () => {
   let source = '';
   try {
@@ -492,6 +510,7 @@ onMounted(async () => {
   }
 
   window.addEventListener('keydown', onKey);
+  window.addEventListener('storage', onStorage);
 
   // Try to enter fullscreen on launch via Tauri.
   try {
@@ -503,6 +522,7 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKey);
+  window.removeEventListener('storage', onStorage);
   try {
     deck?.destroy();
   } catch {}

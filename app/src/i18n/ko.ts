@@ -512,7 +512,7 @@ export const ko: I18n = {
     printThemeHint: '시스템 인쇄 대화상자와 텍스트 PDF 내보내기에 사용할 색상. 앱 테마와 독립적입니다 — 어두운 테마로 인쇄하면 종이가 검게 나와 잉크를 낭비합니다.',
     mermaidStyle: 'Mermaid 다이어그램 스타일',
     mermaidStyleSoft: '소프트 모던 (권장)',
-    mermaidStyleSharp: '미니멀 샤프 (Beautiful Mermaid)',
+    mermaidStyleSharp: '미니멀 샤프 (Pele)',
     mermaidStyleNative: '클래식 기본 (Mermaid.js)',
     docxPreset: 'Word(DOCX) 템플릿',
     docxPresetPlain: '간단 — 본문만',

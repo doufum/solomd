@@ -512,7 +512,7 @@ export const ja: I18n = {
     printThemeHint: 'システムの印刷ダイアログとテキスト PDF 書き出しで使う配色。アプリのテーマとは独立です — ダークテーマのまま印刷すると紙面が黒くなりインクを浪費します。',
     mermaidStyle: 'Mermaid 図表スタイル',
     mermaidStyleSoft: 'ソフトモダン（推奨）',
-    mermaidStyleSharp: 'ミニマルシャープ（Beautiful Mermaid）',
+    mermaidStyleSharp: 'ミニマルシャープ（Pele）',
     mermaidStyleNative: 'クラシック標準（Mermaid.js）',
     docxPreset: 'Word（DOCX）テンプレート',
     docxPresetPlain: 'シンプル —— 本文のみ',

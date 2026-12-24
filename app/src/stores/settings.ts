@@ -6,7 +6,7 @@ import {
   isMermaidRenderStyle,
   setMermaidRenderStyle,
   type MermaidRenderStyle,
-} from '../lib/mermaid-beautiful';
+} from '../lib/mermaid-pele';
 import type { WindowsEditorEngine } from '../lib/platform';
 import { isMobile } from '../lib/platform';
 import {

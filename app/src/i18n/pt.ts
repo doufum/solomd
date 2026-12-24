@@ -514,7 +514,7 @@ export const pt: I18n = {
     printThemeHint: 'A paleta usada pela caixa de diálogo de impressão e pela exportação de PDF de texto. Independente do tema — imprimir um tema escuro cobre a página de tinta.',
     mermaidStyle: 'Estilo de diagramas Mermaid',
     mermaidStyleSoft: 'Suave e moderno (Recomendado)',
-    mermaidStyleSharp: 'Minimalista nítido (Beautiful Mermaid)',
+    mermaidStyleSharp: 'Minimalista nítido (Pele)',
     mermaidStyleNative: 'Clássico nativo (Mermaid.js)',
     docxPreset: 'Modelo do Word (DOCX)',
     docxPresetPlain: 'Simples — apenas o texto',

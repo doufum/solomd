@@ -512,7 +512,7 @@ export const de: I18n = {
     printThemeHint: 'Welche Palette der System-Druckdialog und der Text-PDF-Export verwenden. Unabhängig vom App-Theme — ein dunkles Theme druckt eine dunkle Fläche und verschwendet Tinte.',
     mermaidStyle: 'Mermaid-Diagrammstil',
     mermaidStyleSoft: 'Weich & Modern (Empfohlen)',
-    mermaidStyleSharp: 'Minimalistisch Scharf (Beautiful Mermaid)',
+    mermaidStyleSharp: 'Minimalistisch Scharf (Pele)',
     mermaidStyleNative: 'Klassisch Nativ (Mermaid.js)',
     docxPreset: 'Word-(DOCX-)Vorlage',
     docxPresetPlain: 'Schlicht — nur Fließtext',

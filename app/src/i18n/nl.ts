@@ -512,7 +512,7 @@ export const nl: I18n = {
     printThemeHint: 'Het palet dat het systeemafdrukvenster en de tekst-PDF-export gebruiken. Onafhankelijk van het thema — een donker thema afdrukken vult de pagina met inkt.',
     mermaidStyle: 'Mermaid-diagramstijl',
     mermaidStyleSoft: 'Zacht en modern (Aanbevolen)',
-    mermaidStyleSharp: 'Minimalistisch strak (Beautiful Mermaid)',
+    mermaidStyleSharp: 'Minimalistisch strak (Pele)',
     mermaidStyleNative: 'Klassiek standaard (Mermaid.js)',
     docxPreset: 'Word-(DOCX-)sjabloon',
     docxPresetPlain: 'Eenvoudig — alleen tekst',

@@ -512,7 +512,7 @@ export const sv: I18n = {
     printThemeHint: 'Paletten som systemets utskriftsdialog och text-PDF-exporten använder. Oberoende av temat — att skriva ut ett mörkt tema fyller sidan med bläck.',
     mermaidStyle: 'Mermaid-diagramstil',
     mermaidStyleSoft: 'Mjuk och modern (Rekommenderas)',
-    mermaidStyleSharp: 'Minimalistisk skarp (Beautiful Mermaid)',
+    mermaidStyleSharp: 'Minimalistisk skarp (Pele)',
     mermaidStyleNative: 'Klassisk standard (Mermaid.js)',
     docxPreset: 'Word-mall (DOCX)',
     docxPresetPlain: 'Enkel — bara brödtext',

@@ -512,7 +512,7 @@ export const uk: I18n = {
     printThemeHint: 'Палітра, яку використовують системний діалог друку та експорт текстового PDF. Незалежна від теми — друк темної теми вкриває сторінку фарбою.',
     mermaidStyle: 'Стиль діаграм Mermaid',
     mermaidStyleSoft: 'Мʼякий сучасний (Рекомендовано)',
-    mermaidStyleSharp: 'Мінімалістичний чіткий (Beautiful Mermaid)',
+    mermaidStyleSharp: 'Мінімалістичний чіткий (Pele)',
     mermaidStyleNative: 'Класичний стандартний (Mermaid.js)',
     docxPreset: 'Шаблон Word (DOCX)',
     docxPresetPlain: 'Простий — лише текст',

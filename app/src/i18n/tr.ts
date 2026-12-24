@@ -512,7 +512,7 @@ export const tr: I18n = {
     printThemeHint: 'Sistem yazdırma penceresinin ve metin PDF dışa aktarımının kullandığı palet. Uygulama temasından bağımsızdır — koyu temayı yazdırmak sayfayı mürekkeple doldurur.',
     mermaidStyle: 'Mermaid diyagram stili',
     mermaidStyleSoft: 'Yumuşak Modern (Önerilen)',
-    mermaidStyleSharp: 'Minimal Keskin (Beautiful Mermaid)',
+    mermaidStyleSharp: 'Minimal Keskin (Pele)',
     mermaidStyleNative: 'Klasik Yerel (Mermaid.js)',
     docxPreset: 'Word (DOCX) şablonu',
     docxPresetPlain: 'Sade — yalnızca metin',

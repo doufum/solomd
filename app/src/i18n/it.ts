@@ -512,7 +512,7 @@ export const it: I18n = {
     printThemeHint: 'La palette usata dalla finestra di stampa di sistema e dall’esportazione PDF testuale. Indipendente dal tema — stampare un tema scuro riempie la pagina di inchiostro.',
     mermaidStyle: 'Stile diagrammi Mermaid',
     mermaidStyleSoft: 'Morbido e moderno (Consigliato)',
-    mermaidStyleSharp: 'Minimalista netto (Beautiful Mermaid)',
+    mermaidStyleSharp: 'Minimalista netto (Pele)',
     mermaidStyleNative: 'Classico nativo (Mermaid.js)',
     docxPreset: 'Modello Word (DOCX)',
     docxPresetPlain: 'Semplice — solo il testo',

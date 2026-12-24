@@ -8,7 +8,7 @@ import {
   renderMermaidCached,
   setMermaidRenderStyle,
 } from '../lib/mermaid-lazy';
-import { isMermaidRenderStyle } from '../lib/mermaid-beautiful';
+import { isMermaidRenderStyle } from '../lib/mermaid-pele';
 import { themeFamily } from '../lib/themes';
 import type { Theme } from '../types';
 import { getCurrentWindow } from '@tauri-apps/api/window';

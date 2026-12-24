@@ -512,7 +512,7 @@ export const ru: I18n = {
     printThemeHint: 'Какую палитру используют системный диалог печати и экспорт в текстовый PDF. Не зависит от темы приложения: печать тёмной темы кладёт на бумагу тёмную заливку и тратит чернила.',
     mermaidStyle: 'Стиль диаграмм Mermaid',
     mermaidStyleSoft: 'Мягкий современный (Рекомендуется)',
-    mermaidStyleSharp: 'Минималистичный чёткий (Beautiful Mermaid)',
+    mermaidStyleSharp: 'Минималистичный чёткий (Pele)',
     mermaidStyleNative: 'Классический стандартный (Mermaid.js)',
     docxPreset: 'Шаблон Word (DOCX)',
     docxPresetPlain: 'Простой — только основной текст',

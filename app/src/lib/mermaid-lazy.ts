@@ -24,17 +24,15 @@ import type mermaidNS from 'mermaid';
 import {
   buildNativeMermaidConfig,
   getMermaidRenderStyle,
-  renderWithBeautifulMermaid,
+  renderWithPele,
   setMermaidRenderStyle,
-  supportsBeautifulMermaid,
   type MermaidRenderStyle,
   type MermaidThemeName,
-} from './mermaid-beautiful';
+} from './mermaid-pele';
 
 export {
   getMermaidRenderStyle,
   setMermaidRenderStyle,
-  supportsBeautifulMermaid,
   type MermaidRenderStyle,
 };
 
@@ -303,11 +301,11 @@ export function peekMermaidSvg(
  * callers for the same style+theme+source share one job, so a split view plus
  * a live-edit pane never draws the same diagram twice.
  *
- * 双引擎路由：
- * - 当风格为 'soft' / 'sharp' 且图表类型受 Beautiful Mermaid 支持时，优先走
- *   Beautiful Mermaid 同步 ELK 渲染；
- * - 若图表不受支持（如 gantt / mindmap / pie 等）或 Beautiful Mermaid 解析失败，
- *   自动平滑降级到原生 Mermaid v11（并附带同色系柔和主题变量）。
+ * 渲染路由：
+ * - 当风格为 'soft' / 'sharp' 时，全部 35 种 Mermaid 图表统一交由零依赖 Pele 引擎渲染
+ *   （复用 #600 行内粗体预处理与 #276 未引号标签重试保护）；
+ * - 若遇到极端实验性语法导致 Pele 解析失败，自动平滑降级到原生 Mermaid v11；
+ * - 当风格为 'native' 时，直接走 SoloMD 原生 Mermaid v11。
  */
 export function renderMermaidCached(
   theme: MermaidThemeName,
@@ -323,19 +321,30 @@ export function renderMermaidCached(
   // Reserve the slot so a second caller doesn't start a duplicate render.
   storeMermaidSvg(key, { svg: null, error: null });
   const job = queueMermaidJob(async () => {
-    // 1. 优先尝试 Beautiful Mermaid 引擎
-    if (style !== 'native' && supportsBeautifulMermaid(code)) {
+    // 1. 当选择 'soft' 或 'sharp' 时，统一由 Pele 渲染全部 35 种图表
+    if (style !== 'native') {
+      const prepared = formatMermaidInlineBold(code);
       try {
-        const svg = await renderWithBeautifulMermaid(theme, code, style);
+        const svg = await renderWithPele(theme, prepared, style);
         storeMermaidSvg(key, { svg, bindFunctions: null, error: null });
         return;
-      } catch (err) {
-        // 遇到特殊或扩展语法导致 Beautiful Mermaid 解析失败时，记录调试日志并降级至原生 Mermaid v11
-        console.debug('[mermaid] Beautiful Mermaid fallback to native:', err);
+      } catch (firstErr) {
+        // #276 — 若因节点标签包含未加引号的 @ 或 () 解析失败，自动补引号重试一次
+        const quoted = quoteUnquotedMermaidLabels(prepared);
+        if (quoted !== prepared) {
+          try {
+            const svg = await renderWithPele(theme, quoted, style);
+            storeMermaidSvg(key, { svg, bindFunctions: null, error: null });
+            return;
+          } catch {
+            /* 继续向下交由原生 Mermaid v11 兜底 */
+          }
+        }
+        console.debug('[mermaid] Pele fallback to native Mermaid:', firstErr);
       }
     }
 
-    // 2. 原生 Mermaid v11 渲染 / 自动降级兜底
+    // 2. 原生 Mermaid v11 渲染 / 极端异常兜底
     try {
       const config = buildNativeMermaidConfig(theme, style) as MermaidConfig;
       const mermaid = await initMermaid(config);

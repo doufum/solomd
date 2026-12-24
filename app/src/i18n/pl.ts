@@ -512,7 +512,7 @@ export const pl: I18n = {
     printThemeHint: 'Paleta używana przez systemowe okno drukowania i eksport PDF tekstowego. Niezależna od motywu — druk ciemnego motywu pokrywa stronę tuszem.',
     mermaidStyle: 'Styl diagramów Mermaid',
     mermaidStyleSoft: 'Miękki nowoczesny (Zalecany)',
-    mermaidStyleSharp: 'Minimalistyczny ostry (Beautiful Mermaid)',
+    mermaidStyleSharp: 'Minimalistyczny ostry (Pele)',
     mermaidStyleNative: 'Klasyczny natywny (Mermaid.js)',
     docxPreset: 'Szablon Worda (DOCX)',
     docxPresetPlain: 'Prosty — sam tekst',
